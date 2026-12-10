@@ -1,0 +1,4026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EQUILIBRIUM // Tactical Range Economics S&amp;D Simulator</title>
+  <meta name="description" content="A realistic 3D indoor tactical range First-Person Shooter that teaches how shifts in demand and supply affect market equilibrium price and quantity." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #181c20;
+      --bg-panel: rgba(20, 25, 32, 0.93);
+      --bg-panel-solid: #171c24;
+      --bg-card: rgba(33, 40, 50, 0.85);
+      --border-subtle: rgba(180, 190, 204, 0.24);
+      --border-strong: rgba(214, 222, 232, 0.48);
+      --text-primary: #f8fafc;
+      --text-secondary: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent-steel: #38bdf8;
+      --accent-navy: #1d4ed8;
+      --accent-amber: #d97706;
+      --accent-amber-bright: #f59e0b;
+      --accent-emerald: #10b981;
+      --accent-emerald-bright: #34d399;
+      --accent-coral: #ef4444;
+      --accent-brass: #eab308;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-display: 'Space Grotesk', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Damage / Hit Vignettes */
+    #screen-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.22s ease-out;
+    }
+    #screen-flash.flash-wrong {
+      background: radial-gradient(circle at center, rgba(220, 38, 38, 0.06) 35%, rgba(185, 28, 28, 0.5) 100%);
+      opacity: 1;
+    }
+    #screen-flash.flash-correct {
+      background: radial-gradient(circle at center, rgba(16, 185, 129, 0.03) 45%, rgba(16, 185, 129, 0.22) 100%);
+      opacity: 1;
+    }
+
+    /* Tactical Crosshair + Hit Marker */
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+      pointer-events: none;
+      width: 36px;
+      height: 36px;
+      display: none;
+    }
+    #crosshair.active {
+      display: block;
+    }
+    .ch-line {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 0 3px rgba(0, 0, 0, 0.95);
+      transition: transform 0.07s ease-out, background 0.12s ease;
+    }
+    .ch-top { width: 2px; height: 9px; left: 17px; top: 3px; }
+    .ch-bottom { width: 2px; height: 9px; left: 17px; bottom: 3px; }
+    .ch-left { width: 9px; height: 2px; left: 3px; top: 17px; }
+    .ch-right { width: 9px; height: 2px; right: 3px; top: 17px; }
+    .ch-dot {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #facc15;
+      left: 16px;
+      top: 16px;
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.95);
+    }
+    #crosshair.firing .ch-top { transform: translateY(-5px); }
+    #crosshair.firing .ch-bottom { transform: translateY(5px); }
+    #crosshair.firing .ch-left { transform: translateX(-5px); }
+    #crosshair.firing .ch-right { transform: translateX(5px); }
+    #crosshair.hit-good .ch-line { background: var(--accent-emerald-bright); }
+    #crosshair.hit-bad .ch-line { background: var(--accent-coral); }
+
+    /* Crisp Diagonal Hit-Marker X */
+    #hit-marker {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 28px;
+      height: 28px;
+      transform: translate(-50%, -50%) scale(0.75);
+      z-index: 21;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease-out, transform 0.14s ease-out;
+    }
+    #hit-marker.show-good, #hit-marker.show-bad {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .hm-tick {
+      position: absolute;
+      width: 10px;
+      height: 2.5px;
+      background: #34d399;
+      box-shadow: 0 0 3px rgba(0,0,0,0.9);
+      border-radius: 1px;
+    }
+    #hit-marker.show-bad .hm-tick {
+      background: #ef4444;
+    }
+    .hm-tl { top: 5px; left: 2px; transform: rotate(45deg); }
+    .hm-tr { top: 5px; right: 2px; transform: rotate(-45deg); }
+    .hm-bl { bottom: 5px; left: 2px; transform: rotate(-45deg); }
+    .hm-br { bottom: 5px; right: 2px; transform: rotate(45deg); }
+
+    /* In-Game HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      display: none;
+      padding: 16px 20px;
+    }
+    #hud.active {
+      display: block;
+    }
+
+    /* 3-Column Non-Overlapping Top Bar for Classroom Readability */
+    .hud-top-bar {
+      display: grid;
+      grid-template-columns: 196px minmax(420px, 820px) 404px;
+      justify-content: space-between;
+      align-items: start;
+      gap: 16px;
+      width: 100%;
+    }
+
+    /* Top-Left Telemetry (Compact 2x2 Grid) */
+    .hud-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 196px;
+    }
+    .stat-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .stat-chip {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(10px);
+      border-radius: 10px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+    .stat-value.accent-cyan { color: #38bdf8; }
+    .stat-value.accent-amber { color: #fbbf24; }
+    .stat-value.accent-emerald { color: #34d399; }
+    .stat-value.accent-coral { color: #f87171; }
+
+    .lives-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .life-pip {
+      width: 15px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--accent-emerald);
+      transition: background 0.25s ease, opacity 0.25s ease;
+    }
+    .life-pip.lost {
+      background: rgba(148, 163, 184, 0.22);
+      opacity: 0.45;
+    }
+
+    .hud-controls-mini {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .mini-btn:hover {
+      background: rgba(38, 46, 58, 0.98);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    /* Enlarged Top-Center Case Prompt Window */
+    .scenario-banner {
+      width: min(820px, calc(100vw - 520px));
+      max-width: 100%;
+      justify-self: center;
+      background: rgba(18, 23, 31, 0.95);
+      border: 2px solid rgba(226, 232, 240, 0.5);
+      backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 18px 28px 20px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .scenario-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 11px;
+      flex-wrap: wrap;
+    }
+    .station-tag {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fef3c7;
+      background: rgba(217, 119, 6, 0.25);
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
+      padding: 4px 11px;
+      border-radius: 7px;
+    }
+    .market-tag {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #e0f2fe;
+      background: rgba(2, 132, 199, 0.28);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      padding: 4px 13px;
+      border-radius: 7px;
+    }
+    .phase-tag {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 13px;
+      border-radius: 7px;
+      background: rgba(234, 179, 8, 0.2);
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      color: #fde047;
+    }
+    .phase-tag.phase-2 {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #6ee7b7;
+    }
+    #scenario-headline {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 1.9vw, 26px);
+      font-weight: 700;
+      line-height: 1.35;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+    #scenario-subprompt {
+      margin-top: 9px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+
+    /* Enlarged Top-Right Live S&D Graph HUD (404px wide, 372x318 display / 744x636 2x canvas) */
+    .graph-hud {
+      width: 404px;
+      background: rgba(18, 23, 31, 0.95);
+      border: 2px solid rgba(226, 232, 240, 0.5);
+      backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 13px 15px 15px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .graph-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+      gap: 8px;
+    }
+    .graph-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #f1f5f9;
+    }
+    .graph-status {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    #sd-graph-canvas {
+      width: 370px;
+      height: 316px;
+      display: block;
+      border-radius: 10px;
+      background: #0f141c;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+    }
+
+    /* Walkthrough Prompt Pill */
+    #walkthrough-banner {
+      position: absolute;
+      bottom: 122px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: rgba(20, 26, 34, 0.94);
+      border: 1.5px solid rgba(250, 204, 21, 0.6);
+      border-radius: 999px;
+      padding: 9px 22px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #fef08a;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+    #walkthrough-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #walkthrough-banner kbd {
+      background: rgba(250, 204, 21, 0.2);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 5px;
+      margin: 0 4px;
+      font-size: 12px;
+    }
+
+    /* Bottom Feedback Banner */
+    #feedback-toast {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      width: min(820px, calc(100vw - 60px));
+      background: rgba(18, 23, 31, 0.95);
+      border: 1.5px solid var(--border-strong);
+      backdrop-filter: blur(12px);
+      border-radius: 13px;
+      padding: 14px 22px;
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+    #feedback-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #feedback-toast.toast-good {
+      border-left: 5px solid var(--accent-emerald);
+    }
+    #feedback-toast.toast-bad {
+      border-left: 5px solid var(--accent-coral);
+    }
+    .toast-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      gap: 10px;
+    }
+    #toast-title {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    #toast-factor {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    #toast-body {
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: #f1f5f9;
+    }
+
+    /* Bottom-Left Keybind Hint */
+    .keybind-strip {
+      position: absolute;
+      bottom: 18px;
+      left: 20px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      background: rgba(18, 23, 31, 0.82);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 11px;
+      border-radius: 8px;
+    }
+    .keybind-strip kbd {
+      color: var(--text-primary);
+      background: rgba(51, 65, 85, 0.9);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      margin: 0 2px;
+    }
+
+    /* Overlay Modals (Start, Pause, Analytics) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 16, 22, 0.8);
+      backdrop-filter: blur(10px);
+      padding: 24px;
+      overflow-y: auto;
+    }
+    .overlay.active {
+      display: flex;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 800px;
+      background: var(--bg-panel-solid);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 32px 36px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
+    }
+    .panel-compact {
+      max-width: 460px;
+      text-align: center;
+    }
+    .panel-wide {
+      max-width: 940px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .brand-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #fbbf24;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3.6vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    /* Mode Cards */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .mode-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 16px 18px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+    }
+    .mode-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .mode-card.selected {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .mode-card-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .mode-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.18);
+      color: var(--text-secondary);
+    }
+    .mode-card.selected .mode-badge {
+      background: rgba(245, 158, 11, 0.26);
+      color: #fde68a;
+    }
+    .mode-card-desc {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    /* Topic Filter Segmented Control */
+    .filter-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .filter-btn {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 11px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+    .filter-btn.selected {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+
+    /* Controls Strip */
+    .controls-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 20, 27, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .controls-summary kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: #242c38;
+      border: 1px solid var(--border-strong);
+      padding: 2px 6px;
+      border-radius: 5px;
+      margin-right: 4px;
+    }
+
+    /* Action Buttons */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .btn-row.center {
+      justify-content: center;
+    }
+    .btn {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 13px 26px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-primary {
+      background: #f59e0b;
+      color: #161209;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.3);
+    }
+    .btn-primary:hover {
+      background: #fbbf24;
+    }
+    .btn-secondary {
+      background: #252e3b;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-secondary:hover {
+      background: #303b4b;
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    /* Slider */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 16px 0;
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .setting-row input[type="range"] {
+      accent-color: #f59e0b;
+      width: 150px;
+      cursor: pointer;
+    }
+
+    /* Analytics Summary */
+    .analytics-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 20px 0 24px;
+    }
+    .metric-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .metric-box .val {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 4px;
+    }
+    .metric-box .lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .review-wrap {
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 24px;
+      background: rgba(15, 20, 27, 0.72);
+    }
+    .review-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+    .review-table th {
+      background: rgba(33, 40, 52, 0.94);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .review-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      color: var(--text-secondary);
+      vertical-align: top;
+      line-height: 1.4;
+    }
+    .review-table tr:last-child td {
+      border-bottom: none;
+    }
+    .shift-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .pill-dr { background: rgba(14, 165, 233, 0.22); color: #7dd3fc; }
+    .pill-dl { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
+    .pill-sr { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .pill-sl { background: rgba(234, 88, 12, 0.22); color: #fdba74; }
+    .eq-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
+    .perfect-banner {
+      padding: 24px;
+      text-align: center;
+      color: #6ee7b7;
+      font-weight: 600;
+      font-size: 14.5px;
+    }
+
+    @media (max-width: 1320px) {
+      .hud-top-bar {
+        grid-template-columns: 184px minmax(360px, 1fr) 380px;
+        gap: 12px;
+      }
+      .hud-stats { width: 184px; }
+      .scenario-banner { width: 100%; padding: 15px 20px; }
+      .graph-hud { width: 380px; }
+      #sd-graph-canvas { width: 348px; height: 298px; }
+    }
+
+    @media (max-width: 980px) {
+      .mode-grid, .analytics-metrics { grid-template-columns: 1fr 1fr; }
+      .hud-top-bar {
+        grid-template-columns: 1fr auto;
+      }
+      .scenario-banner {
+        grid-column: 1 / -1;
+        order: 3;
+        width: 100%;
+      }
+      .graph-hud { width: 310px; }
+      #sd-graph-canvas { width: 278px; height: 238px; }
+      .keybind-strip { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="screen-flash"></div>
+
+  <!-- Center Tactical Crosshair & Hit Marker -->
+  <div id="crosshair">
+    <div class="ch-line ch-top"></div>
+    <div class="ch-line ch-bottom"></div>
+    <div class="ch-line ch-left"></div>
+    <div class="ch-line ch-right"></div>
+    <div class="ch-dot"></div>
+  </div>
+  <div id="hit-marker">
+    <div class="hm-tick hm-tl"></div>
+    <div class="hm-tick hm-tr"></div>
+    <div class="hm-tick hm-bl"></div>
+    <div class="hm-tick hm-br"></div>
+  </div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="hud">
+    <div class="hud-top-bar">
+      <div class="hud-stats">
+        <div class="stat-row">
+          <div class="stat-chip">
+            <span class="stat-label">Score</span>
+            <span id="hud-score" class="stat-value accent-cyan">0</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Streak</span>
+            <span id="hud-streak" class="stat-value accent-amber">0x</span>
+          </div>
+          <div class="stat-chip" id="timer-chip">
+            <span class="stat-label">Time</span>
+            <span id="hud-timer" class="stat-value">90s</span>
+          </div>
+          <div class="stat-chip" id="lives-chip">
+            <span class="stat-label">Armor</span>
+            <div class="lives-bar" id="hud-lives">
+              <div class="life-pip"></div>
+              <div class="life-pip"></div>
+              <div class="life-pip"></div>
+            </div>
+          </div>
+        </div>
+        <div class="hud-controls-mini">
+          <button id="btn-hud-mute" class="mini-btn" type="button">SFX: ON [M]</button>
+          <span id="hud-progress" class="mini-btn" style="cursor:default;">CASE 1 / 30</span>
+        </div>
+      </div>
+
+      <div class="scenario-banner">
+        <div class="scenario-meta">
+          <span id="scenario-station" class="station-tag">STATION 01</span>
+          <span id="scenario-market" class="market-tag">MARKET: LOADING</span>
+          <span id="scenario-phase" class="phase-tag">PHASE 1/2 · SHOOT CURVE SHIFT</span>
+        </div>
+        <div id="scenario-headline">Preparing tactical range simulation...</div>
+        <div id="scenario-subprompt">Aim downrange at the target stand showing the correct curve shift and fire.</div>
+      </div>
+
+      <div class="graph-hud">
+        <div class="graph-header">
+          <span class="graph-title">Live Supply &amp; Demand</span>
+          <span id="graph-status" class="graph-status">E₁ INITIAL</span>
+        </div>
+        <canvas id="sd-graph-canvas" width="740" height="632"></canvas>
+      </div>
+    </div>
+
+    <div id="walkthrough-banner">
+      ADVANCING TO NEXT STATION... PRESS <kbd>SPACE</kbd> TO SKIP
+    </div>
+
+    <div id="feedback-toast">
+      <div class="toast-header">
+        <span id="toast-title">TARGET CONFIRMED</span>
+        <span id="toast-factor">Determinant</span>
+      </div>
+      <div id="toast-body">Explanation text</div>
+    </div>
+
+    <div class="keybind-strip">
+      <kbd>WASD</kbd> Booth Move &nbsp;·&nbsp; <kbd>Mouse</kbd> Aim &nbsp;·&nbsp; <kbd>Click</kbd> Fire &nbsp;·&nbsp; <kbd>Space</kbd> Skip Walk &nbsp;·&nbsp; <kbd>M</kbd> Mute &nbsp;·&nbsp; <kbd>ESC</kbd> Pause
+    </div>
+  </div>
+
+  <!-- Start Menu Overlay -->
+  <div id="start-overlay" class="overlay active">
+    <div class="panel">
+      <div class="brand-eyebrow">Indoor Tactical Range · Economics Simulator</div>
+      <h1>EQUILIBRIUM // Market Shift Range</h1>
+      <p class="subtitle">
+        Step up to the firing booth, analyze each real-world market headline, shoot the cardstock target showing the correct <strong>Demand or Supply shift</strong>, inspect the enlarged live S&amp;D graph, and shoot the resulting <strong>Equilibrium Price (P) and Quantity (Q)</strong> before advancing downrange to the next station.
+      </p>
+
+      <span class="section-label">1. Select Training Mode</span>
+      <div class="mode-grid">
+        <button id="mode-arcade" class="mode-card selected" type="button">
+          <div class="mode-card-title">
+            Arcade Qualification
+            <span class="mode-badge">90s · 3 PLATES</span>
+          </div>
+          <div class="mode-card-desc">
+            Timed high-score course with moving rail carriers, streak multipliers (+3s time bonus on 3+ streaks), and skippable station walkthroughs.
+          </div>
+        </button>
+        <button id="mode-study" class="mode-card" type="button">
+          <div class="mode-card-title">
+            Study &amp; Walkthrough Mode
+            <span class="mode-badge">UNTIMED · UNLIMITED</span>
+          </div>
+          <div class="mode-card-desc">
+            No timer, unlimited attempts, stationary range targets, and full multi-bay walkthrough transitions to absorb every explanation.
+          </div>
+        </button>
+      </div>
+
+      <span class="section-label">2. Curriculum Topic Filter</span>
+      <div class="filter-group">
+        <button id="filter-mixed" class="filter-btn selected" type="button">Mixed (Full Syllabus · 30)</button>
+        <button id="filter-demand" class="filter-btn" type="button">Demand Only (15)</button>
+        <button id="filter-supply" class="filter-btn" type="button">Supply Only (15)</button>
+      </div>
+
+      <div class="controls-summary">
+        <div><kbd>WASD</kbd> Move &nbsp; <kbd>Mouse</kbd> Aim &nbsp; <kbd>Left Click</kbd> Fire &nbsp; <kbd>Space</kbd> Skip Walkthrough &nbsp; <kbd>ESC</kbd> Pause</div>
+        <div id="high-score-display" style="font-family:var(--font-mono); color:#fbbf24; font-weight:800;">BEST ARCADE: 0</div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-start-mute" class="btn btn-secondary" type="button">Audio: ON</button>
+        <button id="btn-start-game" class="btn btn-primary" type="button">Enter Firing Station 01</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="overlay">
+    <div class="panel panel-compact">
+      <div class="brand-eyebrow">Range Cold · Cease Fire</div>
+      <h1 style="font-size:30px; margin-bottom:6px;">Simulation Paused</h1>
+      <p class="subtitle" style="margin-bottom:18px;">Click Resume to re-engage Pointer Lock and return to the firing line.</p>
+
+      <div class="setting-row">
+        <span>Mouse Sensitivity</span>
+        <input id="sensitivity-slider" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+        <span id="sensitivity-val" style="font-family:var(--font-mono); width:34px; text-align:right;">1.0</span>
+      </div>
+
+      <div class="btn-row center" style="flex-direction:column; gap:10px;">
+        <button id="btn-resume" class="btn btn-primary" style="width:100%;" type="button">Resume Firing Line</button>
+        <button id="btn-pause-mute" class="btn btn-secondary" style="width:100%;" type="button">Audio: ON</button>
+        <button id="btn-finish-report" class="btn btn-secondary" style="width:100%;" type="button">End Round &amp; View Analytics</button>
+        <button id="btn-quit-menu" class="btn btn-danger" style="width:100%;" type="button">Return to Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-of-Game Analytics Overlay -->
+  <div id="end-overlay" class="overlay">
+    <div class="panel panel-wide">
+      <div class="brand-eyebrow" id="end-eyebrow">Range Debrief</div>
+      <h1 id="end-title" style="font-size:32px;">Performance Analytics</h1>
+      <p id="end-subtitle" class="subtitle" style="margin-bottom:14px;">Review your accuracy and any missed scenarios below.</p>
+
+      <div class="analytics-metrics">
+        <div class="metric-box">
+          <div class="lbl">Final Score</div>
+          <div id="end-score" class="val" style="color:#38bdf8;">0</div>
+        </div>
+        <div class="metric-box">
+          <div class="lbl">Shot Accuracy</div>
+          <div id="end-accuracy" class="val" style="color:#34d399;">0%</div>
+        </div>
+        <div class="metric-box">
+          <div class="lbl">Best Streak</div>
+          <div id="end-streak" class="val" style="color:#fbbf24;">0x</div>
+        </div>
+        <div class="metric-box">
+          <div class="lbl">Stations Cleared</div>
+          <div id="end-cleared" class="val">0</div>
+        </div>
+      </div>
+
+      <span class="section-label">Missed Scenarios Review Table</span>
+      <div class="review-wrap" id="review-container"></div>
+
+      <div class="btn-row">
+        <button id="btn-end-menu" class="btn btn-secondary" type="button">Change Mode / Filter</button>
+        <button id="btn-play-again" class="btn btn-primary" type="button">Run Course Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* =========================================================================
+       1. CURRICULUM QUESTION BANK (EXACT 30 REAL-WORLD SCENARIOS)
+       ========================================================================= */
+    const SHIFT_META = {
+      D_RIGHT: {
+        code: 'D_RIGHT',
+        short: 'D →',
+        label: 'Demand Shifts Right',
+        sub: 'INCREASE IN DEMAND',
+        laneTag: 'LANE 1 · DEMAND CURVE',
+        eqCode: 'P_UP_Q_UP',
+        eqLabel: 'P ↑  &  Q ↑',
+        eqSub: 'Price Rises · Qty Rises',
+        distractorCode: 'P_DOWN_Q_UP',
+        distractorLabel: 'P ↓  &  Q ↑',
+        distractorSub: 'Price Falls · Qty Rises',
+        pillClass: 'pill-dr',
+        headerBg: '#0c4a6e',
+        accentInk: '#0369a1',
+        graphColor: '#38bdf8'
+      },
+      D_LEFT: {
+        code: 'D_LEFT',
+        short: 'D ←',
+        label: 'Demand Shifts Left',
+        sub: 'DECREASE IN DEMAND',
+        laneTag: 'LANE 2 · DEMAND CURVE',
+        eqCode: 'P_DOWN_Q_DOWN',
+        eqLabel: 'P ↓  &  Q ↓',
+        eqSub: 'Price Falls · Qty Falls',
+        distractorCode: 'P_UP_Q_DOWN',
+        distractorLabel: 'P ↑  &  Q ↓',
+        distractorSub: 'Price Rises · Qty Falls',
+        pillClass: 'pill-dl',
+        headerBg: '#1e3a8a',
+        accentInk: '#1d4ed8',
+        graphColor: '#60a5fa'
+      },
+      S_RIGHT: {
+        code: 'S_RIGHT',
+        short: 'S →',
+        label: 'Supply Shifts Right',
+        sub: 'INCREASE IN SUPPLY',
+        laneTag: 'LANE 3 · SUPPLY CURVE',
+        eqCode: 'P_DOWN_Q_UP',
+        eqLabel: 'P ↓  &  Q ↑',
+        eqSub: 'Price Falls · Qty Rises',
+        distractorCode: 'P_UP_Q_DOWN',
+        distractorLabel: 'P ↑  &  Q ↓',
+        distractorSub: 'Price Rises · Qty Falls',
+        pillClass: 'pill-sr',
+        headerBg: '#78350f',
+        accentInk: '#b45309',
+        graphColor: '#f59e0b'
+      },
+      S_LEFT: {
+        code: 'S_LEFT',
+        short: 'S ←',
+        label: 'Supply Shifts Left',
+        sub: 'DECREASE IN SUPPLY',
+        laneTag: 'LANE 4 · SUPPLY CURVE',
+        eqCode: 'P_UP_Q_DOWN',
+        eqLabel: 'P ↑  &  Q ↓',
+        eqSub: 'Price Rises · Qty Falls',
+        distractorCode: 'P_DOWN_Q_UP',
+        distractorLabel: 'P ↓  &  Q ↑',
+        distractorSub: 'Price Falls · Qty Rises',
+        pillClass: 'pill-sl',
+        headerBg: '#7c2d12',
+        accentInk: '#c2410c',
+        graphColor: '#fb923c'
+      }
+    };
+
+    const SCENARIOS = [
+      /* ---------------- DEMAND FACTORS (15) ---------------- */
+      {
+        id: 'd1', type: 'demand', factor: 'Price of Substitutes',
+        market: 'Coffee',
+        headline: 'A severe frost doubles the retail price of tea, a close substitute for coffee.',
+        shift: 'D_RIGHT',
+        explanation: 'When the price of a substitute (tea) rises, consumers switch toward coffee, shifting Demand right (D→), raising P and Q.'
+      },
+      {
+        id: 'd2', type: 'demand', factor: 'Price of Substitutes',
+        market: 'Butter',
+        headline: 'A fierce supermarket price war slashes the price of margarine by 40%.',
+        shift: 'D_LEFT',
+        explanation: 'Cheaper margarine draws buyers away from butter, shifting Demand for butter left (D←), lowering P and Q.'
+      },
+      {
+        id: 'd3', type: 'demand', factor: 'Price of Substitutes',
+        market: 'Ride-Hailing Apps',
+        headline: 'City transit authorities sharply increase subway and commuter rail fares.',
+        shift: 'D_RIGHT',
+        explanation: 'Higher public transit fares push commuters toward substitute ride-hailing apps, shifting Demand right (D→), raising P and Q.'
+      },
+      {
+        id: 'd4', type: 'demand', factor: 'Complementary Goods',
+        market: 'Printer Ink Cartridges',
+        headline: 'Major hardware makers cut the price of home inkjet printers by 45%.',
+        shift: 'D_RIGHT',
+        explanation: 'Printers and ink are complements; cheaper printers mean more people buy printers and need ink, shifting Demand right (D→), raising P and Q.'
+      },
+      {
+        id: 'd5', type: 'demand', factor: 'Complementary Goods',
+        market: 'Gaming Consoles',
+        headline: 'Top studios raise the standard price of new video games from $60 to $95.',
+        shift: 'D_LEFT',
+        explanation: 'Games and consoles are complements; pricier games make owning a console less attractive, shifting Demand left (D←), lowering P and Q.'
+      },
+      {
+        id: 'd6', type: 'demand', factor: 'Complementary Goods',
+        market: 'Home EV Chargers',
+        headline: 'Electric vehicle prices drop significantly after major battery price cuts.',
+        shift: 'D_RIGHT',
+        explanation: 'More consumers buying electric vehicles increases demand for complementary home chargers, shifting Demand right (D→), raising P and Q.'
+      },
+      {
+        id: 'd7', type: 'demand', factor: 'Real Income (Normal Good)',
+        market: 'Organic Groceries',
+        headline: 'Strong economic growth raises average household real incomes across the country.',
+        shift: 'D_RIGHT',
+        explanation: 'Organic groceries are a normal good, so higher real incomes increase willingness to buy, shifting Demand right (D→), raising P and Q.'
+      },
+      {
+        id: 'd8', type: 'demand', factor: 'Real Income (Normal Good)',
+        market: 'Luxury Resort Vacations',
+        headline: 'A sharp recession reduces average disposable household real incomes.',
+        shift: 'D_LEFT',
+        explanation: 'Luxury vacations are a normal good; falling real incomes cause households to cut back, shifting Demand left (D←), lowering P and Q.'
+      },
+      {
+        id: 'd9', type: 'demand', factor: 'Real Income (Inferior Good)',
+        market: 'Instant Noodles',
+        headline: 'An economic downturn lowers household real incomes; shoppers seek budget meals.',
+        shift: 'D_RIGHT',
+        explanation: 'Instant noodles are an inferior good, so when real incomes fall, consumers buy more of them, shifting Demand right (D→), raising P and Q.'
+      },
+      {
+        id: 'd10', type: 'demand', factor: 'Real Income (Inferior Good)',
+        market: 'Budget Intercity Bus Travel',
+        headline: 'Rapid wage growth lifts real incomes, enabling travelers to afford flights and cars instead.',
+        shift: 'D_LEFT',
+        explanation: 'Budget bus travel is an inferior good; as real incomes rise, travelers switch to pricier alternatives, shifting Demand left (D←), lowering P and Q.'
+      },
+      {
+        id: 'd11', type: 'demand', factor: 'Tastes & Preferences',
+        market: 'Matcha Green Tea',
+        headline: 'A viral wellness trend highlights matcha for its natural energy and antioxidants.',
+        shift: 'D_RIGHT',
+        explanation: 'A favorable shift in consumer tastes boosts appetite for matcha at every price, shifting Demand right (D→), raising P and Q.'
+      },
+      {
+        id: 'd12', type: 'demand', factor: 'Tastes & Preferences',
+        market: 'Sugary Sodas',
+        headline: 'A landmark health study widely publicizes the risks of daily high-sugar soda consumption.',
+        shift: 'D_LEFT',
+        explanation: 'Shifting consumer preferences away from sugary drinks reduces demand at every price, shifting Demand left (D←), lowering P and Q.'
+      },
+      {
+        id: 'd13', type: 'demand', factor: 'Population & Age Distribution',
+        market: 'Senior Healthcare Services',
+        headline: 'A rapidly aging population dramatically expands the number of citizens aged 65 and older.',
+        shift: 'D_RIGHT',
+        explanation: 'An older demographic expands the buyer base for senior healthcare, shifting Demand right (D→), raising P and Q.'
+      },
+      {
+        id: 'd14', type: 'demand', factor: 'Population & Age Distribution',
+        market: 'Primary School Textbooks',
+        headline: 'A decade-long decline in national birth rates shrinks the school-age population.',
+        shift: 'D_LEFT',
+        explanation: 'Fewer school-age children reduces the number of buyers in the textbook market, shifting Demand left (D←), lowering P and Q.'
+      },
+      {
+        id: 'd15', type: 'demand', factor: 'Advertising',
+        market: 'Athletic Sneakers',
+        headline: 'A blockbuster global ad campaign featuring championship athletes goes viral worldwide.',
+        shift: 'D_RIGHT',
+        explanation: 'Effective advertising strengthens consumer desire and brand appeal, shifting Demand right (D→), raising P and Q.'
+      },
+
+      /* ---------------- SUPPLY FACTORS (15) ---------------- */
+      {
+        id: 's1', type: 'supply', factor: 'Costs of Production (Materials)',
+        market: 'Electric Cars',
+        headline: 'A major breakthrough lowers lithium battery manufacturing and raw-material costs.',
+        shift: 'S_RIGHT',
+        explanation: 'Lower battery input costs reduce per-unit production expenses, shifting Supply right (S→), lowering P and raising Q.'
+      },
+      {
+        id: 's2', type: 'supply', factor: 'Costs of Production (Energy)',
+        market: 'Restaurant Meals',
+        headline: 'A sharp spike in commercial electricity and natural gas prices raises kitchen operating costs.',
+        shift: 'S_LEFT',
+        explanation: 'Higher energy bills increase production costs for restaurants, shifting Supply left (S←), raising P and lowering Q.'
+      },
+      {
+        id: 's3', type: 'supply', factor: 'Costs of Production (Wages)',
+        market: 'Residential Construction',
+        headline: 'A severe shortage of skilled carpenters and electricians drives construction wages up 25%.',
+        shift: 'S_LEFT',
+        explanation: 'Higher labor costs make building each home more expensive, shifting Supply left (S←), raising P and lowering Q.'
+      },
+      {
+        id: 's4', type: 'supply', factor: 'New Technology',
+        market: 'Semiconductor Chips',
+        headline: 'Next-generation AI-guided lithography machines double factory silicon wafer output.',
+        shift: 'S_RIGHT',
+        explanation: 'Improved technology boosts productivity and lowers unit costs, shifting Supply right (S→), lowering P and raising Q.'
+      },
+      {
+        id: 's5', type: 'supply', factor: 'New Technology',
+        market: 'Packaged Snack Foods',
+        headline: 'Automated robotic packaging lines cut factory assembly time in half and slash waste.',
+        shift: 'S_RIGHT',
+        explanation: 'Automation increases manufacturing efficiency across firms, shifting Supply right (S→), lowering P and raising Q.'
+      },
+      {
+        id: 's6', type: 'supply', factor: 'New Technology',
+        market: 'Wheat',
+        headline: 'Farmers adopt precision GPS harvesters and smart irrigation, boosting yields per acre.',
+        shift: 'S_RIGHT',
+        explanation: 'Agricultural technology expands output from the same land, shifting Supply right (S→), lowering P and raising Q.'
+      },
+      {
+        id: 's7', type: 'supply', factor: 'Indirect Tax (Specific Tax)',
+        market: 'Bottled Soft Drinks',
+        headline: 'The government imposes a new specific tax of $0.50 per bottle on beverage producers.',
+        shift: 'S_LEFT',
+        explanation: 'A per-unit specific tax acts like a higher cost of production for sellers, shifting Supply left (S←), raising P and lowering Q.'
+      },
+      {
+        id: 's8', type: 'supply', factor: 'Indirect Tax (Specific Tax)',
+        market: 'Gasoline',
+        headline: 'Lawmakers repeal a $0.30-per-gallon specific excise tax previously charged to fuel suppliers.',
+        shift: 'S_RIGHT',
+        explanation: 'Removing a per-unit specific tax lowers suppliers\' costs per gallon, shifting Supply right (S→), lowering P and raising Q.'
+      },
+      {
+        id: 's9', type: 'supply', factor: 'Indirect Tax (Ad Valorem Tax)',
+        market: 'Luxury Watches',
+        headline: 'Parliament enacts a new 15% ad valorem tax on the selling price of every luxury watch.',
+        shift: 'S_LEFT',
+        explanation: 'An ad valorem percentage tax raises the tax burden on sellers at every price, shifting Supply left (S←), raising P and lowering Q.'
+      },
+      {
+        id: 's10', type: 'supply', factor: 'Indirect Tax (Ad Valorem Tax)',
+        market: 'Imported Electronics',
+        headline: 'Trade officials cut an ad valorem tariff on electronics suppliers from 20% down to 5% of value.',
+        shift: 'S_RIGHT',
+        explanation: 'Lowering a percentage-based ad valorem tax reduces sellers\' unit costs, shifting Supply right (S→), lowering P and raising Q.'
+      },
+      {
+        id: 's11', type: 'supply', factor: 'Government Subsidies',
+        market: 'Solar Panels',
+        headline: 'The government launches generous production grants for domestic solar panel manufacturers.',
+        shift: 'S_RIGHT',
+        explanation: 'Subsidies lower effective production costs and encourage higher output, shifting Supply right (S→), lowering P and raising Q.'
+      },
+      {
+        id: 's12', type: 'supply', factor: 'Government Subsidies',
+        market: 'Biofuels',
+        headline: 'Policymakers abruptly end per-liter government production subsidies for ethanol refiners.',
+        shift: 'S_LEFT',
+        explanation: 'Removing a subsidy raises net production costs for refiners, shifting Supply left (S←), raising P and lowering Q.'
+      },
+      {
+        id: 's13', type: 'supply', factor: 'Government Subsidies',
+        market: 'Electric Transit Buses',
+        headline: 'A clean-energy bill subsidizes 25% of manufacturing costs for electric bus builders.',
+        shift: 'S_RIGHT',
+        explanation: 'Manufacturing subsidies make each bus cheaper to produce, shifting Supply right (S→), lowering P and raising Q.'
+      },
+      {
+        id: 's14', type: 'supply', factor: 'Natural Disasters',
+        market: 'Coffee Beans',
+        headline: 'A severe multi-month drought destroys harvests across major coffee-growing regions.',
+        shift: 'S_LEFT',
+        explanation: 'Drought destroys crops and reduces available output at every price, shifting Supply left (S←), raising P and lowering Q.'
+      },
+      {
+        id: 's15', type: 'supply', factor: 'Natural Disasters',
+        market: 'Fresh Bananas',
+        headline: 'A powerful Category 4 typhoon flattens coastal plantations and damages export ports.',
+        shift: 'S_LEFT',
+        explanation: 'Storm destruction wipes out productive capacity, shifting Supply left (S←), raising P and lowering Q.'
+      }
+    ];
+
+    /* =========================================================================
+       2. REALISTIC WEB AUDIO SYNTHESIZER (GUNSHOT, STEEL PING, THUD, FOOTSTEPS)
+       ========================================================================= */
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.noiseBuffer = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+            this.buildNoiseBuffer();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      buildNoiseBuffer() {
+        if (!this.ctx) return;
+        const sr = this.ctx.sampleRate;
+        const len = Math.floor(sr * 0.6);
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buf;
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      // Authentic Suppressed / Indoor Range Gunshot Crack
+      playGunshot() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx || !this.noiseBuffer) return;
+        const now = this.ctx.currentTime;
+
+        // 1. Sharp supersonic crack / filtered white-noise transient
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1750, now);
+        bp.frequency.exponentialRampToValueAtTime(420, now + 0.11);
+        bp.Q.value = 0.85;
+
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(0.42, now);
+        nGain.gain.exponentialRampToValueAtTime(0.05, now + 0.045);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.19);
+
+        // 2. Low-end chamber thump
+        const thump = this.ctx.createOscillator();
+        const tGain = this.ctx.createGain();
+        thump.type = 'sine';
+        thump.frequency.setValueAtTime(165, now);
+        thump.frequency.exponentialRampToValueAtTime(42, now + 0.075);
+        tGain.gain.setValueAtTime(0.36, now);
+        tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        thump.connect(tGain);
+        tGain.connect(this.ctx.destination);
+        thump.start(now);
+        thump.stop(now + 0.09);
+
+        // 3. Mechanical slide clack (28ms delayed)
+        const clack = this.ctx.createOscillator();
+        const cGain = this.ctx.createGain();
+        clack.type = 'triangle';
+        clack.frequency.setValueAtTime(2400, now + 0.026);
+        clack.frequency.exponentialRampToValueAtTime(900, now + 0.05);
+        cGain.gain.setValueAtTime(0.08, now + 0.026);
+        cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.052);
+        clack.connect(cGain);
+        cGain.connect(this.ctx.destination);
+        clack.start(now + 0.026);
+        clack.stop(now + 0.055);
+      }
+
+      // Crisp Steel-Target "PING!" + Paper Cardstock Punch
+      playHitCorrect(streak = 1) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Cardstock snap
+        if (this.noiseBuffer) {
+          const snap = this.ctx.createBufferSource();
+          snap.buffer = this.noiseBuffer;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 1900;
+          const sGain = this.ctx.createGain();
+          sGain.gain.setValueAtTime(0.18, now);
+          sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          snap.connect(hp);
+          hp.connect(sGain);
+          sGain.connect(this.ctx.destination);
+          snap.start(now);
+          snap.stop(now + 0.04);
+        }
+
+        // Inharmonic AR500 steel plate bell ring
+        const boost = 1 + Math.min(streak - 1, 6) * 0.028;
+        const partials = [
+          { f: 1318 * boost, a: 0.14, d: 0.42 },
+          { f: 1975 * boost, a: 0.11, d: 0.34 },
+          { f: 2840 * boost, a: 0.07, d: 0.24 }
+        ];
+        partials.forEach((p) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(p.f, now + 0.012);
+          gain.gain.setValueAtTime(0.001, now + 0.012);
+          gain.gain.linearRampToValueAtTime(p.a, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + p.d);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + 0.012);
+          osc.stop(now + p.d + 0.02);
+        });
+      }
+
+      // Dull Wooden Backstop Thud + Range Fault Buzzer
+      playHitWrong() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Heavy wood/berm thud
+        const thud = this.ctx.createOscillator();
+        const tGain = this.ctx.createGain();
+        thud.type = 'sine';
+        thud.frequency.setValueAtTime(115, now);
+        thud.frequency.exponentialRampToValueAtTime(48, now + 0.13);
+        tGain.gain.setValueAtTime(0.28, now);
+        tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        thud.connect(tGain);
+        tGain.connect(this.ctx.destination);
+        thud.start(now);
+        thud.stop(now + 0.15);
+
+        // Tactical range fault buzz
+        [148, 139].forEach((freq) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 620;
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + 0.04);
+          gain.gain.setValueAtTime(0.11, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(lp);
+          lp.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + 0.04);
+          osc.stop(now + 0.29);
+        });
+      }
+
+      // Station Clear Double Steel-Plate Ring + Pneumatic Gate Latch
+      playStationClear() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        [0, 0.11].forEach((offset, idx) => {
+          const base = idx === 0 ? 1396.9 : 1760.0;
+          [base, base * 1.51].forEach((freq, j) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + offset);
+            gain.gain.setValueAtTime(j === 0 ? 0.13 : 0.07, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + offset + 0.42);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.44);
+          });
+        });
+      }
+
+      // Blast Door Pneumatic Unlatch
+      playDoorServo() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx || !this.noiseBuffer) return;
+        const now = this.ctx.currentTime;
+
+        const hiss = this.ctx.createBufferSource();
+        hiss.buffer = this.noiseBuffer;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(900, now);
+        bp.frequency.linearRampToValueAtTime(420, now + 0.32);
+        bp.Q.value = 1.4;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.075, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        hiss.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.ctx.destination);
+        hiss.start(now);
+        hiss.stop(now + 0.35);
+      }
+
+      // Subtle Boot Footstep on Concrete Floor
+      playFootstep(stepIndex = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx || !this.noiseBuffer) return;
+        const now = this.ctx.currentTime;
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = stepIndex % 2 === 0 ? 310 : 275;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+        src.connect(lp);
+        lp.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+        src.stop(now + 0.1);
+      }
+
+      playClick() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    /* =========================================================================
+       3. ENLARGED LIVE 2D SUPPLY & DEMAND GRAPH HUD (740x632 2X RETINA)
+       ========================================================================= */
+    class LiveSDGraph {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.shiftCode = null;
+        this.animProgress = 0;
+        this.revealEq = false;
+        this.eqAnim = 0;
+        this.statusEl = document.getElementById('graph-status');
+      }
+
+      reset() {
+        this.shiftCode = null;
+        this.animProgress = 0;
+        this.revealEq = false;
+        this.eqAnim = 0;
+        if (this.statusEl) {
+          this.statusEl.textContent = 'E₁ INITIAL';
+          this.statusEl.style.color = '#38bdf8';
+        }
+        this.draw();
+      }
+
+      triggerShift(shiftCode) {
+        this.shiftCode = shiftCode;
+        this.animProgress = 0;
+        this.revealEq = false;
+        this.eqAnim = 0;
+        if (this.statusEl) {
+          const meta = SHIFT_META[shiftCode];
+          this.statusEl.textContent = `${meta.short} · INSPECT E₂`;
+          this.statusEl.style.color = meta.graphColor;
+        }
+      }
+
+      lockEquilibrium() {
+        this.revealEq = true;
+        this.eqAnim = 0;
+        if (this.statusEl && this.shiftCode) {
+          const meta = SHIFT_META[this.shiftCode];
+          this.statusEl.textContent = `E₁ → E₂ (${meta.eqLabel.replace(/\s+/g, '')})`;
+          this.statusEl.style.color = '#34d399';
+        }
+      }
+
+      update(dt) {
+        let dirty = false;
+        if (this.shiftCode && this.animProgress < 1) {
+          this.animProgress = Math.min(1, this.animProgress + dt * 1.9);
+          dirty = true;
+        }
+        if (this.revealEq && this.eqAnim < 1) {
+          this.eqAnim = Math.min(1, this.eqAnim + dt * 2.6);
+          dirty = true;
+        }
+        if (dirty) this.draw();
+      }
+
+      draw() {
+        const ctx = this.ctx;
+        const W = this.canvas.width;
+        const H = this.canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const padL = 94, padR = 58, padT = 48, padB = 78;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const toX = (q) => padL + (q / 100) * plotW;
+        const toY = (p) => padT + ((100 - p) / 100) * plotH;
+
+        // Crisp subtle background grid
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1.5;
+        for (let v = 20; v <= 80; v += 20) {
+          ctx.beginPath();
+          ctx.moveTo(toX(v), toY(0));
+          ctx.lineTo(toX(v), toY(100));
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(toX(0), toY(v));
+          ctx.lineTo(toX(100), toY(v));
+          ctx.stroke();
+        }
+
+        // Axes
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(100) - 10);
+        ctx.lineTo(toX(0), toY(0));
+        ctx.lineTo(toX(100) + 10, toY(0));
+        ctx.stroke();
+
+        // Axis arrowheads
+        ctx.fillStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(100) - 22);
+        ctx.lineTo(toX(0) - 9, toY(100) - 4);
+        ctx.lineTo(toX(0) + 9, toY(100) - 4);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(toX(100) + 22, toY(0));
+        ctx.lineTo(toX(100) + 4, toY(0) - 9);
+        ctx.lineTo(toX(100) + 4, toY(0) + 9);
+        ctx.closePath();
+        ctx.fill();
+
+        // Bold Axis Labels (P & Q)
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 30px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('P', toX(0) - 20, toY(96));
+        ctx.textAlign = 'center';
+        ctx.fillText('Q', toX(98), toY(0) + 50);
+
+        // Initial equilibrium dashed guides (E1 at 50, 50)
+        ctx.save();
+        ctx.setLineDash([8, 8]);
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.58)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(50));
+        ctx.lineTo(toX(50), toY(50));
+        ctx.lineTo(toX(50), toY(0));
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '800 26px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('P₁', toX(0) - 14, toY(50) + 9);
+        ctx.textAlign = 'center';
+        ctx.fillText('Q₁', toX(50), toY(0) + 42);
+
+        // Initial Demand D1
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(toX(16), toY(84));
+        ctx.lineTo(toX(84), toY(16));
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '800 29px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('D₁', toX(84) + 8, toY(16) + 10);
+
+        // Initial Supply S1
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(toX(16), toY(16));
+        ctx.lineTo(toX(84), toY(84));
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('S₁', toX(84) + 8, toY(84) + 10);
+
+        // E1 dot
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(toX(50), toY(50), 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.font = '800 26px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.fillText('E₁', toX(50), toY(50) - 22);
+
+        // Animated Shifted Curve (D2 or S2)
+        if (this.shiftCode) {
+          const t = 1 - Math.pow(1 - this.animProgress, 3);
+          const shiftMag = 25 * t;
+          const isDemand = this.shiftCode.startsWith('D_');
+          const isRight = this.shiftCode.endsWith('RIGHT');
+          const delta = isRight ? shiftMag : -shiftMag;
+
+          const newColor = isDemand ? '#22d3ee' : '#fb923c';
+          ctx.strokeStyle = newColor;
+          ctx.lineWidth = 7;
+
+          if (isDemand) {
+            const qStart = Math.max(8, 16 + delta * 0.65);
+            const pStart = 100 + delta - qStart;
+            const qEnd = Math.min(94, 84 + delta * 0.65);
+            const pEnd = 100 + delta - qEnd;
+            ctx.beginPath();
+            ctx.moveTo(toX(qStart), toY(pStart));
+            ctx.lineTo(toX(qEnd), toY(pEnd));
+            ctx.stroke();
+
+            ctx.fillStyle = newColor;
+            ctx.font = '800 29px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('D₂', toX(qEnd) + 7, toY(pEnd) + 10);
+
+            if (t > 0.22) {
+              const ay = toY(73);
+              this.drawArrow(ctx, toX(27), ay, toX(27 + delta * 0.84), ay, newColor, 5);
+            }
+          } else {
+            const qStart = Math.max(8, 16 + delta * 0.65);
+            const pStart = qStart - delta;
+            const qEnd = Math.min(94, 84 + delta * 0.65);
+            const pEnd = qEnd - delta;
+            ctx.beginPath();
+            ctx.moveTo(toX(qStart), toY(pStart));
+            ctx.lineTo(toX(qEnd), toY(pEnd));
+            ctx.stroke();
+
+            ctx.fillStyle = newColor;
+            ctx.font = '800 29px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('S₂', toX(qEnd) + 7, toY(pEnd) + 10);
+
+            if (t > 0.22) {
+              const ay = toY(73);
+              this.drawArrow(ctx, toX(73), ay, toX(73 + delta * 0.84), ay, newColor, 5);
+            }
+          }
+
+          const q2 = 50 + delta / 2;
+          const p2 = isDemand ? 50 + delta / 2 : 50 - delta / 2;
+
+          // Prominent E2 Equilibrium Marker
+          ctx.fillStyle = '#34d399';
+          ctx.beginPath();
+          ctx.arc(toX(q2), toY(p2), 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#064e3b';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#6ee7b7';
+          ctx.font = '800 27px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('E₂', toX(q2), toY(p2) - 22);
+
+          if (this.revealEq) {
+            const et = 1 - Math.pow(1 - this.eqAnim, 3);
+            ctx.save();
+            ctx.setLineDash([9, 7]);
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.95)';
+            ctx.lineWidth = 3.8;
+            ctx.beginPath();
+            ctx.moveTo(toX(q2), toY(p2));
+            ctx.lineTo(toX(q2 - q2 * et), toY(p2));
+            ctx.moveTo(toX(q2), toY(p2));
+            ctx.lineTo(toX(q2), toY(p2 - p2 * et));
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = '#34d399';
+            ctx.font = '800 26px "JetBrains Mono", monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText('P₂', toX(0) - 14, toY(p2) + 9);
+            ctx.textAlign = 'center';
+            ctx.fillText('Q₂', toX(q2), toY(0) + 42);
+
+            // Bold Directional Arrows along Price and Quantity Axes
+            this.drawArrow(ctx, toX(0) + 19, toY(50), toX(0) + 19, toY(p2), '#34d399', 5.5);
+            this.drawArrow(ctx, toX(50), toY(0) - 19, toX(q2), toY(0) - 19, '#34d399', 5.5);
+          }
+        }
+      }
+
+      drawArrow(ctx, x1, y1, x2, y2, color, width) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 8) return;
+        const angle = Math.atan2(dy, dx);
+        const head = 16;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    /* =========================================================================
+       4. PROCEDURAL REALISTIC TEXTURES (CONCRETE, WOOD SLATS, FOAM, TARGETS)
+       ========================================================================= */
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x2a2f35);
+    scene.fog = new THREE.FogExp2(0x2a2f35, 0.0115);
+
+    const EYE_HEIGHT = 1.72;
+    const BAY_LENGTH = 30.0; // 30m modular station bay with 10m, 15m, 20m markers + vignette corridor
+
+    const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.08, 130);
+    camera.rotation.order = 'YXZ';
+    camera.position.set(0, EYE_HEIGHT, 1.85);
+    scene.add(camera);
+
+    // Grounded Natural Daylight / Commercial Indoor Range Lighting
+    const hemiLight = new THREE.HemisphereLight(0xf8f5ee, 0x464a50, 0.92);
+    scene.add(hemiLight);
+
+    const mainSunLight = new THREE.DirectionalLight(0xfff5e4, 0.88);
+    mainSunLight.position.set(6, 16, 10);
+    mainSunLight.castShadow = true;
+    mainSunLight.shadow.mapSize.width = 1024;
+    mainSunLight.shadow.mapSize.height = 1024;
+    mainSunLight.shadow.camera.near = 1;
+    mainSunLight.shadow.camera.far = 60;
+    mainSunLight.shadow.camera.left = -16;
+    mainSunLight.shadow.camera.right = 16;
+    mainSunLight.shadow.camera.top = 24;
+    mainSunLight.shadow.camera.bottom = -24;
+    scene.add(mainSunLight);
+
+    // Procedural Texture Builders
+    function makeBrushedConcreteTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#53585e';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Aggregate speckles & brushed trowel grain
+      for (let i = 0; i < 6500; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const v = 68 + Math.floor(Math.random() * 38);
+        ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},0.35)`;
+        ctx.fillRect(x, y, 1 + Math.random() * 3, 1 + Math.random() * 1.5);
+      }
+      // Brushed horizontal streaks
+      for (let y = 0; y < 512; y += 3) {
+        ctx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.03)';
+        ctx.fillRect(0, y, 512, 1);
+      }
+      // Concrete slab expansion joints
+      ctx.strokeStyle = 'rgba(28, 32, 36, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, 509, 509);
+      ctx.beginPath();
+      ctx.moveTo(256, 0);
+      ctx.lineTo(256, 512);
+      ctx.moveTo(0, 256);
+      ctx.lineTo(512, 256);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 6);
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    function makeWoodSlatTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      // Dark acoustic felt backing
+      ctx.fillStyle = '#1b1e22';
+      ctx.fillRect(0, 0, 512, 512);
+
+      const slats = 16;
+      const step = 512 / slats;
+      for (let i = 0; i < slats; i++) {
+        const x = i * step + 4;
+        const w = step - 9;
+        const shade = 128 + ((i * 19) % 26);
+        const grad = ctx.createLinearGradient(x, 0, x + w, 0);
+        grad.addColorStop(0, `rgb(${shade - 25}, ${Math.floor((shade - 25) * 0.68)}, ${Math.floor((shade - 25) * 0.42)})`);
+        grad.addColorStop(0.5, `rgb(${shade}, ${Math.floor(shade * 0.7)}, ${Math.floor(shade * 0.44)})`);
+        grad.addColorStop(1, `rgb(${shade - 30}, ${Math.floor((shade - 30) * 0.66)}, ${Math.floor((shade - 30) * 0.4)})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, 0, w, 512);
+
+        // Subtle vertical wood grain
+        ctx.fillStyle = 'rgba(40, 22, 10, 0.14)';
+        for (let g = 0; g < 12; g++) {
+          const gx = x + Math.random() * (w - 2);
+          ctx.fillRect(gx, 0, 1.2, 512);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(7, 1);
+      return tex;
+    }
+
+    function makeAcousticFoamTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#262a30';
+      ctx.fillRect(0, 0, 256, 256);
+
+      const cell = 32;
+      for (let y = 0; y < 256; y += cell) {
+        for (let x = 0; x < 256; x += cell) {
+          const horiz = ((x + y) / cell) % 2 === 0;
+          if (horiz) {
+            for (let k = 0; k < 4; k++) {
+              ctx.fillStyle = k % 2 === 0 ? '#32373f' : '#1e2227';
+              ctx.fillRect(x, y + k * 8, cell, 7);
+            }
+          } else {
+            for (let k = 0; k < 4; k++) {
+              ctx.fillStyle = k % 2 === 0 ? '#30353d' : '#1d2025';
+              ctx.fillRect(x + k * 8, y, 7, cell);
+            }
+          }
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(10, 2);
+      return tex;
+    }
+
+    function makeButcherBlockTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#8b5e34';
+      ctx.fillRect(0, 0, 512, 256);
+
+      const strips = 10;
+      const sh = 256 / strips;
+      for (let i = 0; i < strips; i++) {
+        const tone = 128 + ((i * 29) % 34);
+        ctx.fillStyle = `rgb(${tone}, ${Math.floor(tone * 0.67)}, ${Math.floor(tone * 0.4)})`;
+        ctx.fillRect(0, i * sh, 512, sh - 1);
+        ctx.fillStyle = 'rgba(45, 24, 8, 0.16)';
+        for (let g = 0; g < 18; g++) {
+          ctx.fillRect(Math.random() * 480, i * sh + Math.random() * sh, 40 + Math.random() * 90, 1.5);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 1);
+      return tex;
+    }
+
+    function makeHazardStripeTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d99b16';
+      ctx.fillRect(0, 0, 256, 64);
+      ctx.fillStyle = '#1f2328';
+      for (let x = -64; x < 320; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 64);
+        ctx.lineTo(x + 24, 64);
+        ctx.lineTo(x + 56, 0);
+        ctx.lineTo(x + 32, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 1);
+      return tex;
+    }
+
+    function makeDistanceStencilTexture(text) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 160);
+
+      // Painted range distance line + stencil text
+      ctx.strokeStyle = 'rgba(234, 179, 8, 0.72)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(16, 80);
+      ctx.lineTo(145, 80);
+      ctx.moveTo(367, 80);
+      ctx.lineTo(496, 80);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.82)';
+      ctx.font = '800 76px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 84);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    function drawStationSignCanvas(canvasEl, stationNumber, subtitleText) {
+      const ctx = canvasEl.getContext('2d');
+      const W = canvasEl.width;
+      const H = canvasEl.height;
+      ctx.fillStyle = '#141920';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, W - 16, H - 16);
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = '800 50px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`STATION ${String(stationNumber).padStart(2, '0')}`, W / 2, 66);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 26px "Space Grotesk", sans-serif';
+      ctx.fillText(subtitleText || 'TACTICAL ECONOMICS BAY', W / 2, 114);
+    }
+
+    // Shared Procedural Materials
+    const sharedMats = {
+      concrete: new THREE.MeshStandardMaterial({ map: makeBrushedConcreteTexture(), roughness: 0.86, metalness: 0.08 }),
+      woodSlat: new THREE.MeshStandardMaterial({ map: makeWoodSlatTexture(), roughness: 0.68, metalness: 0.06 }),
+      foam: new THREE.MeshStandardMaterial({ map: makeAcousticFoamTexture(), roughness: 0.94, metalness: 0.02 }),
+      butcherBlock: new THREE.MeshStandardMaterial({ map: makeButcherBlockTexture(), roughness: 0.52, metalness: 0.08 }),
+      hazard: new THREE.MeshStandardMaterial({ map: makeHazardStripeTexture(), roughness: 0.6, metalness: 0.15 }),
+      darkSteel: new THREE.MeshStandardMaterial({ color: 0x22272e, roughness: 0.45, metalness: 0.72 }),
+      brushedSteel: new THREE.MeshStandardMaterial({ color: 0x646e78, roughness: 0.36, metalness: 0.8 }),
+      blastDoor: new THREE.MeshStandardMaterial({ color: 0x323942, roughness: 0.52, metalness: 0.62 }),
+      rubberMat: new THREE.MeshStandardMaterial({ color: 0x1a1d20, roughness: 0.92, metalness: 0.05 }),
+      ledFixture: new THREE.MeshBasicMaterial({ color: 0xfff8ea }),
+      laneLine: new THREE.MeshBasicMaterial({ color: 0xd4d8de, transparent: true, opacity: 0.42 }),
+      glassPartition: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.24 }),
+      stencil10: new THREE.MeshBasicMaterial({ map: makeDistanceStencilTexture('10m'), transparent: true }),
+      stencil15: new THREE.MeshBasicMaterial({ map: makeDistanceStencilTexture('15m'), transparent: true }),
+      stencil20: new THREE.MeshBasicMaterial({ map: makeDistanceStencilTexture('20m'), transparent: true }),
+      crateWood: new THREE.MeshStandardMaterial({ color: 0xa47548, roughness: 0.78, metalness: 0.05 }),
+      burlap: new THREE.MeshStandardMaterial({ color: 0xb59268, roughness: 0.9, metalness: 0.02 }),
+      drumBlue: new THREE.MeshStandardMaterial({ color: 0x1e4e79, roughness: 0.42, metalness: 0.45 }),
+      solarBlue: new THREE.MeshStandardMaterial({ color: 0x17375e, roughness: 0.25, metalness: 0.65 }),
+      brass: new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.28, metalness: 0.88 })
+    };
+
+    /* =========================================================================
+       5. MODULAR MULTI-BAY RANGE & MARKET VIGNETTE CORRIDORS
+       ========================================================================= */
+    const bayPool = []; // 3 pooled modular 30m bays: [prevBay, currentBay, nextBay]
+
+    function buildMarketVignetteProps(themeGroup, category) {
+      // Clear previous dynamic props
+      while (themeGroup.children.length > 0) {
+        themeGroup.remove(themeGroup.children[0]);
+      }
+
+      // Left (-5.2) & Right (+5.2) staging alcoves inside the connecting corridor (local z = -23.6)
+      [-5.2, 5.2].forEach((sideX, sideIdx) => {
+        const s = sideX < 0 ? 1 : -1;
+        // Wooden shipping pallet base
+        const pallet = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 1.8), sharedMats.crateWood);
+        pallet.position.set(sideX, 0.08, -23.6);
+        themeGroup.add(pallet);
+
+        if (category === 'food') {
+          // Stacked market crates + burlap coffee/grain sacks + counter canister display
+          const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.95), sharedMats.crateWood);
+          c1.position.set(sideX - 0.4 * s, 0.58, -23.4);
+          themeGroup.add(c1);
+
+          const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.78, 0.85), sharedMats.crateWood);
+          c2.position.set(sideX - 0.35 * s, 1.38, -23.45);
+          c2.rotation.y = 0.18;
+          themeGroup.add(c2);
+
+          // Plump burlap sacks
+          for (let k = 0; k < 2; k++) {
+            const sack = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 10), sharedMats.burlap);
+            sack.scale.set(1.0, 0.65, 1.25);
+            sack.position.set(sideX + 0.45 * s, 0.44 + k * 0.48, -23.7);
+            themeGroup.add(sack);
+          }
+        } else if (category === 'energy') {
+          // Steel fuel/biofuel drums + angled solar panel rack / EV charger pedestal
+          const drum1 = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.12, 16), sharedMats.drumBlue);
+          drum1.position.set(sideX - 0.45 * s, 0.72, -23.4);
+          themeGroup.add(drum1);
+
+          const drum2 = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.12, 16), sharedMats.drumBlue);
+          drum2.position.set(sideX - 0.45 * s, 0.72, -24.25);
+          themeGroup.add(drum2);
+
+          if (sideIdx === 0) {
+            const solarFrame = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 1.1), sharedMats.solarBlue);
+            solarFrame.position.set(sideX + 0.35, 1.15, -23.6);
+            solarFrame.rotation.z = -0.55;
+            themeGroup.add(solarFrame);
+          } else {
+            const charger = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.65, 0.36), sharedMats.brushedSteel);
+            charger.position.set(sideX - 0.35, 0.98, -23.6);
+            themeGroup.add(charger);
+          }
+        } else if (category === 'tech') {
+          // Industrial steel warehouse rack with electronics/retail cartons
+          const postPositions = [[-0.85, -0.7], [0.85, -0.7], [-0.85, 0.7], [0.85, 0.7]];
+          postPositions.forEach(([px, pz]) => {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.2, 0.08), sharedMats.darkSteel);
+            post.position.set(sideX + px, 1.1, -23.6 + pz);
+            themeGroup.add(post);
+          });
+          [0.75, 1.55].forEach((sy) => {
+            const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 1.5), sharedMats.brushedSteel);
+            shelf.position.set(sideX, sy, -23.6);
+            themeGroup.add(shelf);
+
+            const boxA = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.48, 0.62), sharedMats.crateWood);
+            boxA.position.set(sideX - 0.4, sy + 0.27, -23.6);
+            themeGroup.add(boxA);
+
+            const boxB = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.44, 0.58), sharedMats.blastDoor);
+            boxB.position.set(sideX + 0.42, sy + 0.25, -23.55);
+            themeGroup.add(boxB);
+          });
+        } else {
+          // Construction / Services / Textbooks & Healthcare cartons + timber stack
+          for (let k = 0; k < 3; k++) {
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.24, 1.55), sharedMats.butcherBlock);
+            beam.position.set(sideX - 0.35 * s, 0.28 + k * 0.26, -23.6);
+            themeGroup.add(beam);
+          }
+          const desk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.05, 1.2), sharedMats.blastDoor);
+          desk.position.set(sideX + 0.38 * s, 0.68, -23.6);
+          themeGroup.add(desk);
+        }
+      });
+    }
+
+    function classifyMarketVignette(scenario) {
+      if (!scenario) return 'tech';
+      const m = scenario.market.toLowerCase();
+      if (/(coffee|butter|grocer|noodle|tea|soda|meal|snack|wheat|drink|banana)/.test(m)) return 'food';
+      if (/(ev|car|bus|gasoline|solar|biofuel|ride)/.test(m)) return 'energy';
+      if (/(printer|gaming|sneaker|chip|watch|electronic)/.test(m)) return 'tech';
+      return 'services';
+    }
+
+    function createBaySegment() {
+      const group = new THREE.Group();
+
+      // 1. Brushed Concrete Floor (local z from +3.5 to -26.5 => center at -11.5, length 30)
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(16.4, BAY_LENGTH), sharedMats.concrete);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, 0, -11.5);
+      floor.receiveShadow = true;
+      group.add(floor);
+
+      // Painted safety firing line at local z = 0
+      const hazardStrip = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 0.36), sharedMats.hazard);
+      hazardStrip.rotation.x = -Math.PI / 2;
+      hazardStrip.position.set(0, 0.006, 0);
+      group.add(hazardStrip);
+
+      // Painted Lane Lines + Stenciled Distance Markers (10m, 15m, 20m)
+      [-7.4, -3.7, 0, 3.7, 7.4].forEach((lx) => {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 19.8), sharedMats.laneLine);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(lx, 0.005, -10.1);
+        group.add(line);
+      });
+
+      const distConfigs = [
+        { z: -8.0, mat: sharedMats.stencil10 },
+        { z: -13.0, mat: sharedMats.stencil15 },
+        { z: -18.0, mat: sharedMats.stencil20 }
+      ];
+      distConfigs.forEach((dc) => {
+        const marker = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.0), dc.mat);
+        marker.rotation.x = -Math.PI / 2;
+        marker.position.set(0, 0.007, dc.z);
+        group.add(marker);
+      });
+
+      // 2. Side Walls: Wood-Slat Acoustic Lower Panels + Charcoal Acoustic Foam Upper Panels
+      [-8.2, 8.2].forEach((wx) => {
+        const rotY = wx < 0 ? Math.PI / 2 : -Math.PI / 2;
+        const woodWall = new THREE.Mesh(new THREE.PlaneGeometry(BAY_LENGTH, 3.3), sharedMats.woodSlat);
+        woodWall.position.set(wx, 1.65, -11.5);
+        woodWall.rotation.y = rotY;
+        group.add(woodWall);
+
+        const foamWall = new THREE.Mesh(new THREE.PlaneGeometry(BAY_LENGTH, 3.3), sharedMats.foam);
+        foamWall.position.set(wx, 4.95, -11.5);
+        foamWall.rotation.y = rotY;
+        group.add(foamWall);
+
+        // Baseboard steel kickplate
+        const baseboard = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, BAY_LENGTH), sharedMats.darkSteel);
+        baseboard.position.set(wx < 0 ? wx + 0.09 : wx - 0.09, 0.11, -11.5);
+        group.add(baseboard);
+      });
+
+      // Vertical Steel Wall Columns every 6m
+      for (let cz = 2.0; cz >= -23.0; cz -= 6.2) {
+        [-8.05, 8.05].forEach((cx) => {
+          const col = new THREE.Mesh(new THREE.BoxGeometry(0.36, 6.6, 0.36), sharedMats.darkSteel);
+          col.position.set(cx, 3.3, cz);
+          group.add(col);
+        });
+      }
+
+      // 3. Ceiling Baffles, Industrial Steel Trusses, Daylight LED Fixtures & Target Carrier Rails
+      const ceilingSlab = new THREE.Mesh(
+        new THREE.PlaneGeometry(16.6, BAY_LENGTH),
+        new THREE.MeshStandardMaterial({ color: 0x1d2126, roughness: 0.9 })
+      );
+      ceilingSlab.rotation.x = Math.PI / 2;
+      ceilingSlab.position.set(0, 6.6, -11.5);
+      group.add(ceilingSlab);
+
+      for (let tz = 1.5; tz >= -24.5; tz -= 5.2) {
+        // Steel cross-truss I-beam
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.34, 0.28), sharedMats.darkSteel);
+        beam.position.set(0, 6.25, tz);
+        group.add(beam);
+
+        // Angled ballistic acoustic baffle
+        const baffle = new THREE.Mesh(new THREE.BoxGeometry(15.8, 0.75, 0.12), sharedMats.foam);
+        baffle.position.set(0, 5.95, tz - 1.1);
+        baffle.rotation.x = 0.28;
+        group.add(baffle);
+
+        // Warm-white commercial LED troffers
+        [-4.2, 0, 4.2].forEach((lx) => {
+          const housing = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 0.52), sharedMats.darkSteel);
+          housing.position.set(lx, 6.12, tz - 0.35);
+          group.add(housing);
+
+          const led = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 0.42), sharedMats.ledFixture);
+          led.rotation.x = Math.PI / 2;
+          led.position.set(lx, 6.06, tz - 0.35);
+          group.add(led);
+        });
+      }
+
+      // 4 Overhead Motorized Target Carrier Steel Rails running downrange
+      [-5.1, -1.7, 1.7, 5.1].forEach((rx) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 19.5), sharedMats.brushedSteel);
+        rail.position.set(rx, 5.75, -10.2);
+        group.add(rail);
+      });
+
+      // Warm indoor point light inside each bay + vignette corridor light
+      const bayLight = new THREE.PointLight(0xfff4e0, 0.72, 26);
+      bayLight.position.set(0, 5.4, -8.5);
+      group.add(bayLight);
+
+      const corridorLight = new THREE.PointLight(0xfff1d6, 0.65, 16);
+      corridorLight.position.set(0, 4.8, -23.5);
+      group.add(corridorLight);
+
+      // 4. Realistic Wooden & Steel Shooting Booth at local z = +0.58
+      // Fixed Left & Right Butcher-Block Shooting Benches + Hinged Center Walkthrough Gate Leaf!
+      [-4.15, 4.15].forEach((bx) => {
+        const benchTop = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.09, 0.92), sharedMats.butcherBlock);
+        benchTop.position.set(bx, 1.0, 0.58);
+        benchTop.castShadow = true;
+        benchTop.receiveShadow = true;
+        group.add(benchTop);
+
+        // Steel bench legs
+        [-2.2, 2.2].forEach((lx) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.96, 0.78), sharedMats.darkSteel);
+          leg.position.set(bx + lx, 0.48, 0.58);
+          group.add(leg);
+        });
+
+        // Rubber tactical rest mat + small brass shell tray prop
+        const mat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.02, 0.58), sharedMats.rubberMat);
+        mat.position.set(bx < 0 ? bx + 1.55 : bx - 1.55, 1.055, 0.55);
+        group.add(mat);
+
+        const tray = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.2), sharedMats.brass);
+        tray.position.set(bx < 0 ? bx + 2.2 : bx - 2.2, 1.06, 0.48);
+        group.add(tray);
+
+        // Booth side partition (wood lower + tempered glass upper)
+        const partX = bx < 0 ? -1.58 : 1.58;
+        const lowerDiv = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 1.65), sharedMats.darkSteel);
+        lowerDiv.position.set(partX, 0.55, 1.1);
+        group.add(lowerDiv);
+
+        const glassDiv = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.15, 1.45), sharedMats.glassPartition);
+        glassDiv.position.set(partX, 1.68, 1.05);
+        group.add(glassDiv);
+      });
+
+      // Hinged Center Shooting Bench Leaf (swings open 90 degrees when walking forward to next station!)
+      const benchGatePivot = new THREE.Group();
+      benchGatePivot.position.set(-1.54, 1.0, 0.58);
+      const centerLeaf = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.085, 0.86), sharedMats.butcherBlock);
+      centerLeaf.position.set(1.54, 0, 0);
+      benchGatePivot.add(centerLeaf);
+
+      const centerMat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.018, 0.56), sharedMats.rubberMat);
+      centerMat.position.set(1.54, 0.052, -0.04);
+      benchGatePivot.add(centerMat);
+      group.add(benchGatePivot);
+
+      // 5. Downrange Partition Wall, Sliding Steel Blast Doors & Overhead STATION Sign (local z = -20.5)
+      // Left & right fixed side bulkheads framing a 6.4m wide central blast doorway
+      [-5.7, 5.7].forEach((wx) => {
+        const bulkhead = new THREE.Mesh(new THREE.BoxGeometry(5.0, 6.5, 0.48), sharedMats.darkSteel);
+        bulkhead.position.set(wx, 3.25, -20.5);
+        group.add(bulkhead);
+      });
+      // Upper header bulkhead above blast doorway
+      const headerWall = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.3, 0.48), sharedMats.darkSteel);
+      headerWall.position.set(0, 5.35, -20.5);
+      group.add(headerWall);
+
+      // Hazard threshold strip at doorway
+      const doorThreshold = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 0.34), sharedMats.hazard);
+      doorThreshold.rotation.x = -Math.PI / 2;
+      doorThreshold.position.set(0, 0.008, -20.5);
+      group.add(doorThreshold);
+
+      // Dynamic Overhead Station Sign Canvas
+      const signCanvas = document.createElement('canvas');
+      signCanvas.width = 640;
+      signCanvas.height = 150;
+      drawStationSignCanvas(signCanvas, 1, 'TACTICAL ECONOMICS BAY');
+      const signTex = new THREE.CanvasTexture(signCanvas);
+      const signMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 1.04),
+        new THREE.MeshBasicMaterial({ map: signTex })
+      );
+      signMesh.position.set(0, 5.05, -20.24);
+      group.add(signMesh);
+
+      // Left & Right Motorized Sliding Blast Doors (closed at x = -1.62 and +1.62, slide open by 3.3m)
+      const doorLeft = new THREE.Group();
+      const doorLeftPanel = new THREE.Mesh(new THREE.BoxGeometry(3.26, 4.2, 0.26), sharedMats.blastDoor);
+      doorLeftPanel.position.set(0, 2.1, 0);
+      doorLeft.add(doorLeftPanel);
+      const doorLeftStripe = new THREE.Mesh(new THREE.BoxGeometry(3.24, 0.24, 0.28), sharedMats.hazard);
+      doorLeftStripe.position.set(0, 1.05, 0);
+      doorLeft.add(doorLeftStripe);
+      doorLeft.position.set(-1.62, 0, -20.5);
+      group.add(doorLeft);
+
+      const doorRight = new THREE.Group();
+      const doorRightPanel = new THREE.Mesh(new THREE.BoxGeometry(3.26, 4.2, 0.26), sharedMats.blastDoor);
+      doorRightPanel.position.set(0, 2.1, 0);
+      doorRight.add(doorRightPanel);
+      const doorRightStripe = new THREE.Mesh(new THREE.BoxGeometry(3.24, 0.24, 0.28), sharedMats.hazard);
+      doorRightStripe.position.set(0, 1.05, 0);
+      doorRight.add(doorRightStripe);
+      doorRight.position.set(1.62, 0, -20.5);
+      group.add(doorRight);
+
+      // 6. Connecting Corridor & Glass-Partitioned Market Vignette Alcoves (local z = -20.8 to -26.5)
+      [-3.35, 3.35].forEach((gx) => {
+        const glassWall = new THREE.Mesh(new THREE.BoxGeometry(0.06, 3.8, 5.2), sharedMats.glassPartition);
+        glassWall.position.set(gx, 1.9, -23.6);
+        group.add(glassWall);
+
+        const railBar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 5.2), sharedMats.brushedSteel);
+        railBar.position.set(gx, 1.05, -23.6);
+        group.add(railBar);
+      });
+
+      const vignetteGroup = new THREE.Group();
+      buildMarketVignetteProps(vignetteGroup, 'tech');
+      group.add(vignetteGroup);
+
+      scene.add(group);
+
+      return {
+        bayIndex: 0,
+        group,
+        doorLeft,
+        doorRight,
+        benchGatePivot,
+        doorOpenAmount: 0, // 0 = closed, 1 = open
+        signCanvas,
+        signTex,
+        vignetteGroup
+      };
+    }
+
+    function setBayDoorOpen(bayObj, amount) {
+      bayObj.doorOpenAmount = amount;
+      const slide = amount * 3.25;
+      bayObj.doorLeft.position.x = -1.62 - slide;
+      bayObj.doorRight.position.x = 1.62 + slide;
+      // Swing center shooting booth leaf open downward/forward into the aisle side
+      bayObj.benchGatePivot.rotation.y = amount * (Math.PI * 0.48);
+    }
+
+    function configureBaySegment(bayObj, bayIdx, upcomingScenario) {
+      bayObj.bayIndex = bayIdx;
+      bayObj.group.position.z = -bayIdx * BAY_LENGTH;
+      setBayDoorOpen(bayObj, 0);
+
+      // The overhead sign at local z = -20.5 announces the NEXT station you walk into!
+      const nextStationNum = Math.max(1, bayIdx + 2);
+      const nextSub = upcomingScenario
+        ? `NEXT: ${upcomingScenario.market.toUpperCase()}`
+        : 'TACTICAL RANGE CORRIDOR';
+      drawStationSignCanvas(bayObj.signCanvas, nextStationNum, nextSub);
+      bayObj.signTex.needsUpdate = true;
+
+      buildMarketVignetteProps(bayObj.vignetteGroup, classifyMarketVignette(upcomingScenario));
+    }
+
+    function initFacilityBays() {
+      for (let i = 0; i < 3; i++) {
+        bayPool.push(createBaySegment());
+      }
+      syncFacilityToStation(0, null);
+    }
+
+    function syncFacilityToStation(currentIdx, nextScenario) {
+      // Arrange our 3 pooled bays at [currentIdx - 1, currentIdx, currentIdx + 1]
+      const indices = [currentIdx - 1, currentIdx, currentIdx + 1];
+      indices.forEach((bIdx, slot) => {
+        const scForCorridor = bIdx === currentIdx ? nextScenario : null;
+        configureBaySegment(bayPool[slot], bIdx, scForCorridor);
+      });
+    }
+
+    function getCurrentBayObject(currentIdx) {
+      return bayPool.find((b) => b.bayIndex === currentIdx) || bayPool[1];
+    }
+
+    initFacilityBays();
+
+    /* =========================================================================
+       6. REALISTIC TACTICAL CARBINE / PISTOL VIEW-MODEL & BALLISTICS
+       ========================================================================= */
+    const weaponGroup = new THREE.Group();
+    const gunMetalMat = new THREE.MeshStandardMaterial({ color: 0x20242a, roughness: 0.34, metalness: 0.78 });
+    const polymerMat = new THREE.MeshStandardMaterial({ color: 0x2b2f2d, roughness: 0.78, metalness: 0.12 });
+    const chamberSteelMat = new THREE.MeshStandardMaterial({ color: 0xa2aab2, roughness: 0.25, metalness: 0.88 });
+    const suppressorMat = new THREE.MeshStandardMaterial({ color: 0x181b1f, roughness: 0.45, metalness: 0.68 });
+    const tritiumGreenMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+    const frontDotMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+
+    // Lower Polymer Frame & Handguard
+    const lowerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.075, 0.54), polymerMat);
+    lowerFrame.position.set(0, -0.025, -0.04);
+    weaponGroup.add(lowerFrame);
+
+    // Angled Pistol Grip
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.19, 0.105), polymerMat);
+    grip.position.set(0, -0.12, 0.14);
+    grip.rotation.x = 0.28;
+    weaponGroup.add(grip);
+
+    // Brushed Steel Chamber Block
+    const chamberBlock = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.064, 0.14), chamberSteelMat);
+    chamberBlock.position.set(0.004, 0.036, -0.02);
+    weaponGroup.add(chamberBlock);
+
+    // Reciprocating Gunmetal Upper Slide / Bolt Carrier
+    const slideGroup = new THREE.Group();
+    const slideMain = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.078, 0.52), gunMetalMat);
+    slideMain.position.set(0, 0.04, -0.03);
+    slideGroup.add(slideMain);
+
+    // Rear Iron Sight Notch + Two Green Tritium Dots
+    const rearSightL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.028, 0.024), gunMetalMat);
+    rearSightL.position.set(-0.024, 0.092, 0.19);
+    slideGroup.add(rearSightL);
+    const rearSightR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.028, 0.024), gunMetalMat);
+    rearSightR.position.set(0.024, 0.092, 0.19);
+    slideGroup.add(rearSightR);
+
+    [-0.024, 0.024].forEach((sx) => {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 8), tritiumGreenMat);
+      dot.position.set(sx, 0.094, 0.203);
+      slideGroup.add(dot);
+    });
+
+    // Front Blade Iron Sight
+    const frontBlade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.032, 0.028), gunMetalMat);
+    frontBlade.position.set(0, 0.094, -0.26);
+    slideGroup.add(frontBlade);
+    const frontDot = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 8), frontDotMat);
+    frontDot.position.set(0, 0.098, -0.246);
+    slideGroup.add(frontDot);
+
+    weaponGroup.add(slideGroup);
+
+    // Steel Barrel & Tactical Suppressor / Compensator
+    const barrelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.26, 14), chamberSteelMat);
+    barrelMesh.rotation.x = Math.PI / 2;
+    barrelMesh.position.set(0, 0.036, -0.36);
+    weaponGroup.add(barrelMesh);
+
+    const suppressor = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.22, 16), suppressorMat);
+    suppressor.rotation.x = Math.PI / 2;
+    suppressor.position.set(0, 0.036, -0.52);
+    weaponGroup.add(suppressor);
+
+    const muzzlePoint = new THREE.Object3D();
+    muzzlePoint.position.set(0, 0.036, -0.64);
+    weaponGroup.add(muzzlePoint);
+
+    const ejectionPort = new THREE.Object3D();
+    ejectionPort.position.set(0.055, 0.048, -0.02);
+    weaponGroup.add(ejectionPort);
+
+    // Brief Warm Muzzle Flash
+    const muzzleFlash = new THREE.Mesh(
+      new THREE.ConeGeometry(0.065, 0.18, 7),
+      new THREE.MeshBasicMaterial({ color: 0xffcf70, transparent: true, opacity: 0 })
+    );
+    muzzleFlash.rotation.x = -Math.PI / 2;
+    muzzleFlash.position.copy(muzzlePoint.position);
+    weaponGroup.add(muzzleFlash);
+
+    const muzzleLight = new THREE.PointLight(0xffb84d, 0, 7);
+    muzzleLight.position.copy(muzzlePoint.position);
+    weaponGroup.add(muzzleLight);
+
+    const weaponBasePos = new THREE.Vector3(0.27, -0.25, -0.5);
+    weaponGroup.position.copy(weaponBasePos);
+    camera.add(weaponGroup);
+
+    // Ballistic Tracers, Ejected Brass Casings, Gunsmoke & Paper Confetti / Sparks
+    const activeTracers = [];
+    const activeParticles = [];
+    const activeSmoke = [];
+    const activeCasings = [];
+
+    function spawnBallisticTracer(hitPoint) {
+      const start = new THREE.Vector3();
+      muzzlePoint.getWorldPosition(start);
+
+      const dir = new THREE.Vector3().subVectors(hitPoint, start);
+      const dist = dir.length();
+      const geom = new THREE.CylinderGeometry(0.007, 0.011, dist, 5);
+      geom.translate(0, dist / 2, 0);
+      geom.rotateX(Math.PI / 2);
+
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffe4a0, transparent: true, opacity: 0.72 });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.copy(start);
+      mesh.lookAt(hitPoint);
+      scene.add(mesh);
+      activeTracers.push({ mesh, life: 0.065, maxLife: 0.065 });
+
+      // Subtle muzzle gunsmoke puff
+      const smokeMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xd1d5db, transparent: true, opacity: 0.28 })
+      );
+      smokeMesh.position.copy(start);
+      scene.add(smokeMesh);
+      activeSmoke.push({
+        mesh: smokeMesh,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 0.25, 0.45 + Math.random() * 0.25, (Math.random() - 0.5) * 0.25),
+        life: 0.42,
+        maxLife: 0.42
+      });
+
+      // Eject spinning brass shell casing
+      const ejPos = new THREE.Vector3();
+      ejectionPort.getWorldPosition(ejPos);
+      const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.032, 8), sharedMats.brass);
+      casing.position.copy(ejPos);
+      const rightDir = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+      const upDir = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      const vel = rightDir.multiplyScalar(2.1 + Math.random() * 0.7).add(upDir.multiplyScalar(1.8 + Math.random() * 0.6));
+      scene.add(casing);
+      activeCasings.push({
+        mesh: casing,
+        vel,
+        rot: new THREE.Vector3(Math.random() * 22, Math.random() * 22, Math.random() * 22),
+        life: 0.75
+      });
+    }
+
+    function spawnTargetImpactFX(hitPoint, isCorrect) {
+      // Paper confetti shreds + realistic metallic steel sparks
+      const count = isCorrect ? 30 : 14;
+      const paperGeom = new THREE.PlaneGeometry(0.09, 0.065);
+      const sparkGeom = new THREE.BoxGeometry(0.03, 0.03, 0.11);
+
+      for (let i = 0; i < count; i++) {
+        const isSpark = i % 3 === 0;
+        const color = isSpark
+          ? (isCorrect ? 0xffd166 : 0xf87171)
+          : (i % 2 === 0 ? 0xf5efe0 : 0xd6cbb5);
+        const mat = new THREE.MeshBasicMaterial({
+          color,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 1
+        });
+        const mesh = new THREE.Mesh(isSpark ? sparkGeom : paperGeom, mat);
+        mesh.position.copy(hitPoint);
+
+        const speed = isSpark ? (5.5 + Math.random() * 7.5) : (2.2 + Math.random() * 4.8);
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const vel = new THREE.Vector3(
+          speed * Math.sin(phi) * Math.cos(theta),
+          Math.abs(speed * Math.cos(phi)) + 1.4,
+          speed * Math.sin(phi) * Math.sin(theta) + 1.6
+        );
+        scene.add(mesh);
+        activeParticles.push({
+          mesh,
+          vel,
+          gravity: isSpark ? 16 : 6.5,
+          rotSpeed: new THREE.Vector3(Math.random() * 14, Math.random() * 14, Math.random() * 14),
+          life: isSpark ? 0.34 : 0.72,
+          maxLife: isSpark ? 0.34 : 0.72
+        });
+      }
+    }
+
+    /* =========================================================================
+       7. REALISTIC OVERHEAD RAIL CARRIERS & CARDSTOCK TARGET BOARDS
+       ========================================================================= */
+    function createCardstockTargetTexture({ laneTag, mainText, titleText, subText, headerBg, accentInk }) {
+      const c = document.createElement('canvas');
+      c.width = 768;
+      c.height = 540;
+      const ctx = c.getContext('2d');
+
+      // Warm manila/ivory heavy range cardstock background
+      ctx.fillStyle = '#f4efe2';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Subtle paper fiber speckle
+      for (let i = 0; i < 1800; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(120,105,82,0.06)' : 'rgba(255,255,255,0.22)';
+        ctx.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2);
+      }
+
+      // Faint printed concentric scoring bullseye rings in background
+      ctx.strokeStyle = 'rgba(100, 110, 122, 0.17)';
+      ctx.lineWidth = 3;
+      [75, 140, 205].forEach((rad) => {
+        ctx.beginPath();
+        ctx.arc(c.width / 2, 290, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      // Faint crosshair ticks
+      ctx.beginPath();
+      ctx.moveTo(c.width / 2 - 235, 290);
+      ctx.lineTo(c.width / 2 + 235, 290);
+      ctx.moveTo(c.width / 2, 115);
+      ctx.lineTo(c.width / 2, 475);
+      ctx.stroke();
+
+      // Printed Tactical Outer Frame Border
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 12;
+      ctx.strokeRect(16, 16, c.width - 32, c.height - 32);
+
+      // Bold Printed Header Band
+      ctx.fillStyle = headerBg || '#1e293b';
+      ctx.fillRect(22, 22, c.width - 44, 72);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 28px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(laneTag || 'TACTICAL QUALIFICATION TARGET', c.width / 2, 58);
+
+      // Huge High-Contrast Printed Main Symbol ("D →" or "P ↓  &  Q ↑")
+      ctx.fillStyle = '#0f172a';
+      ctx.font = mainText.length > 6
+        ? '800 102px "JetBrains Mono", monospace'
+        : '800 144px "JetBrains Mono", monospace';
+      ctx.fillText(mainText, c.width / 2, 245);
+
+      // Printed Category Title
+      ctx.fillStyle = accentInk || '#0f172a';
+      ctx.font = '700 48px "Space Grotesk", sans-serif';
+      ctx.fillText(titleText, c.width / 2, 378);
+
+      // Printed Bottom Sub-Banner
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+      ctx.fillRect(48, 434, c.width - 96, 62);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '800 29px "JetBrains Mono", monospace';
+      ctx.fillText(subText, c.width / 2, 466);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    let activeTargets = [];
+    let retiringTargets = []; // Targets folding up after hit before removal
+
+    function clearTargets(immediate = false) {
+      if (immediate) {
+        activeTargets.forEach((t) => scene.remove(t.group));
+        retiringTargets.forEach((t) => scene.remove(t.group));
+        retiringTargets = [];
+      } else {
+        activeTargets.forEach((t) => {
+          t.retireProgress = 0;
+          retiringTargets.push(t);
+        });
+      }
+      activeTargets = [];
+    }
+
+    function createTargetStand({ id, payload, position, laneTag, mainText, titleText, subText, headerBg, accentInk, isPhase2 = false }) {
+      const group = new THREE.Group();
+      group.position.copy(position);
+
+      const boardW = isPhase2 ? 3.45 : 2.82;
+      const boardH = isPhase2 ? 2.28 : 2.02;
+
+      // Overhead Motorized Rail Trolley Carriage (connects up to rail at y = 5.75)
+      const railOffsetY = 5.75 - position.y;
+      const trolley = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.56), sharedMats.darkSteel);
+      trolley.position.set(0, railOffsetY, 0);
+      group.add(trolley);
+
+      // Vertical Steel Support Strut from Trolley down to Clamping Crossbar
+      const clampY = boardH / 2 + 0.14;
+      const strutLen = Math.max(0.4, railOffsetY - clampY);
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, strutLen, 10), sharedMats.brushedSteel);
+      strut.position.set(0, clampY + strutLen / 2, 0);
+      group.add(strut);
+
+      // Clamping Crossbar + Range Status Indicator Lamp
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(boardW * 0.84, 0.14, 0.16), sharedMats.darkSteel);
+      crossbar.position.set(0, clampY, 0);
+      group.add(crossbar);
+
+      const statusLampMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+      const statusLamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.18), statusLampMat);
+      statusLamp.position.set(0, clampY + 0.11, 0.02);
+      group.add(statusLamp);
+
+      // Hinge Pivot at the Clamping Bar (allows physical snap-down, hit kickback & flip-up!)
+      const hingePivot = new THREE.Group();
+      hingePivot.position.set(0, clampY - 0.04, 0);
+      hingePivot.rotation.x = -1.25; // Starts folded up, snaps down crisply on spawn!
+      group.add(hingePivot);
+
+      // Metallic Clips
+      [-boardW * 0.34, boardW * 0.34].forEach((cx) => {
+        const clip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.1), sharedMats.brushedSteel);
+        clip.position.set(cx, -0.05, 0);
+        hingePivot.add(clip);
+      });
+
+      // Wooden Backing Lath + Crisp Cardstock Target Board
+      const backing = new THREE.Mesh(new THREE.BoxGeometry(boardW, boardH, 0.045), sharedMats.crateWood);
+      backing.position.set(0, -boardH / 2 - 0.06, -0.025);
+      backing.castShadow = true;
+      hingePivot.add(backing);
+
+      const cardTex = createCardstockTargetTexture({ laneTag, mainText, titleText, subText, headerBg, accentInk });
+      const cardFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(boardW - 0.04, boardH - 0.04),
+        new THREE.MeshStandardMaterial({ map: cardTex, roughness: 0.82, metalness: 0.02 })
+      );
+      cardFace.position.set(0, -boardH / 2 - 0.06, 0.005);
+      hingePivot.add(cardFace);
+
+      // Generous Invisible Hit-Box on the Cardstock Board
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(boardW + 0.28, boardH + 0.28, 0.5),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.position.set(0, -boardH / 2 - 0.06, 0);
+      hingePivot.add(hitBox);
+
+      group.traverse((obj) => {
+        obj.userData.targetId = id;
+      });
+
+      scene.add(group);
+
+      const targetObj = {
+        id,
+        payload,
+        group,
+        hingePivot,
+        cardFace,
+        statusLampMat,
+        basePos: position.clone(),
+        phaseOffset: Math.random() * Math.PI * 2,
+        deployProgress: 0,
+        recoilTimer: 0,
+        wrongFlashTimer: 0,
+        flippedCorrect: false
+      };
+      activeTargets.push(targetObj);
+      return targetObj;
+    }
+
+    // Punch a dark bullet hole mark onto the cardstock target face on impact
+    function addBulletHoleToTarget(targetObj, worldHitPoint, isCorrect) {
+      const localPt = targetObj.hingePivot.worldToLocal(worldHitPoint.clone());
+      const holeGroup = new THREE.Group();
+      const hole = new THREE.Mesh(
+        new THREE.CircleGeometry(0.055, 12),
+        new THREE.MeshBasicMaterial({ color: 0x111317 })
+      );
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.055, 0.095, 14),
+        new THREE.MeshBasicMaterial({ color: isCorrect ? 0x10b981 : 0xef4444, side: THREE.DoubleSide })
+      );
+      holeGroup.add(hole);
+      holeGroup.add(ring);
+      holeGroup.position.set(localPt.x, localPt.y, 0.014);
+      targetObj.hingePivot.add(holeGroup);
+    }
+
+    /* =========================================================================
+       8. GAME STATE, SMART TARGET FRAMING & MULTI-BAY WALKTHROUGH ENGINE
+       ========================================================================= */
+    const state = {
+      screen: 'start',       // 'start' | 'playing' | 'paused' | 'ended'
+      mode: 'arcade',        // 'arcade' | 'study'
+      filter: 'mixed',       // 'mixed' | 'demand' | 'supply'
+      phase: 1,              // 1 (shift) | 2 (equilibrium)
+      transitioning: false,
+      stationIndex: 0,       // Increments 0, 1, 2, ... as player walks downrange through stations!
+      queue: [],
+      qIndex: 0,
+      currentScenario: null,
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      lives: 3,
+      timeLeft: 90,
+      shotsFired: 0,
+      shotsHitCorrect: 0,
+      scenariosCleared: 0,
+      missedMap: new Map(),
+      sensitivity: 1.0,
+      yaw: 0,
+      pitch: -0.02,
+      keys: {},
+      weaponRecoil: 0,
+      walkTime: 0,
+      lastStepCount: 0,
+      shakeTime: 0,
+      toastTimeout: null,
+      hitMarkerTimeout: null,
+      walkthrough: {
+        active: false,
+        elapsed: 0,
+        duration: 3.0,
+        startPos: new THREE.Vector3(),
+        endPos: new THREE.Vector3(),
+        startYaw: 0,
+        startPitch: 0,
+        glanceDir: 1,
+        stepCounter: 0,
+        doorSoundPlayed: false
+      }
+    };
+
+    const HIGH_SCORE_KEY = 'equilibrium_fps_best_arcade_v1';
+    function getHighScore() {
+      return Number(localStorage.getItem(HIGH_SCORE_KEY) || 0);
+    }
+    function saveHighScore(val) {
+      if (val > getHighScore()) {
+        localStorage.setItem(HIGH_SCORE_KEY, String(val));
+      }
+    }
+
+    const sdGraph = new LiveSDGraph(document.getElementById('sd-graph-canvas'));
+    sdGraph.draw();
+
+    const dom = {
+      startOverlay: document.getElementById('start-overlay'),
+      pauseOverlay: document.getElementById('pause-overlay'),
+      endOverlay: document.getElementById('end-overlay'),
+      hud: document.getElementById('hud'),
+      crosshair: document.getElementById('crosshair'),
+      hitMarker: document.getElementById('hit-marker'),
+      screenFlash: document.getElementById('screen-flash'),
+      hudScore: document.getElementById('hud-score'),
+      hudStreak: document.getElementById('hud-streak'),
+      hudTimer: document.getElementById('hud-timer'),
+      timerChip: document.getElementById('timer-chip'),
+      livesChip: document.getElementById('lives-chip'),
+      hudLives: document.getElementById('hud-lives'),
+      hudProgress: document.getElementById('hud-progress'),
+      scenarioStation: document.getElementById('scenario-station'),
+      scenarioMarket: document.getElementById('scenario-market'),
+      scenarioPhase: document.getElementById('scenario-phase'),
+      scenarioHeadline: document.getElementById('scenario-headline'),
+      scenarioSubprompt: document.getElementById('scenario-subprompt'),
+      walkthroughBanner: document.getElementById('walkthrough-banner'),
+      feedbackToast: document.getElementById('feedback-toast'),
+      toastTitle: document.getElementById('toast-title'),
+      toastFactor: document.getElementById('toast-factor'),
+      toastBody: document.getElementById('toast-body'),
+      highScoreDisplay: document.getElementById('high-score-display'),
+      btnHudMute: document.getElementById('btn-hud-mute'),
+      btnStartMute: document.getElementById('btn-start-mute'),
+      btnPauseMute: document.getElementById('btn-pause-mute'),
+      sensSlider: document.getElementById('sensitivity-slider'),
+      sensVal: document.getElementById('sensitivity-val'),
+      endEyebrow: document.getElementById('end-eyebrow'),
+      endTitle: document.getElementById('end-title'),
+      endSubtitle: document.getElementById('end-subtitle'),
+      endScore: document.getElementById('end-score'),
+      endAccuracy: document.getElementById('end-accuracy'),
+      endStreak: document.getElementById('end-streak'),
+      endCleared: document.getElementById('end-cleared'),
+      reviewContainer: document.getElementById('review-container')
+    };
+
+    dom.highScoreDisplay.textContent = `BEST ARCADE: ${getHighScore()}`;
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function updateMuteUI() {
+      const label = sfx.muted ? 'OFF' : 'ON';
+      dom.btnHudMute.textContent = `SFX: ${label} [M]`;
+      dom.btnStartMute.textContent = `Audio: ${label}`;
+      dom.btnPauseMute.textContent = `Audio: ${label}`;
+    }
+
+    function updateHudStats() {
+      dom.hudScore.textContent = state.score.toLocaleString();
+      const mult = Math.min(1 + Math.floor(state.streak / 2), 5);
+      dom.hudStreak.textContent = `${state.streak}x` + (mult > 1 ? ` (×${mult})` : '');
+      dom.hudProgress.textContent = `CASE ${Math.min(state.qIndex + 1, state.queue.length)} / ${state.queue.length}`;
+      dom.scenarioStation.textContent = `STATION ${String(state.stationIndex + 1).padStart(2, '0')}`;
+
+      if (state.mode === 'arcade') {
+        dom.timerChip.style.display = 'flex';
+        dom.livesChip.style.display = 'flex';
+        const secs = Math.max(0, Math.ceil(state.timeLeft));
+        dom.hudTimer.textContent = `${secs}s`;
+        dom.hudTimer.className = 'stat-value' + (secs <= 15 ? ' accent-coral' : '');
+
+        const pips = dom.hudLives.querySelectorAll('.life-pip');
+        pips.forEach((pip, idx) => {
+          pip.classList.toggle('lost', idx >= state.lives);
+        });
+      } else {
+        dom.timerChip.style.display = 'none';
+        dom.livesChip.style.display = 'none';
+      }
+    }
+
+    function showScreenFlash(type) {
+      dom.screenFlash.className = '';
+      void dom.screenFlash.offsetWidth;
+      dom.screenFlash.className = type === 'good' ? 'flash-correct' : 'flash-wrong';
+      setTimeout(() => {
+        dom.screenFlash.className = '';
+      }, 220);
+    }
+
+    function showHitMarker(isGood) {
+      if (state.hitMarkerTimeout) clearTimeout(state.hitMarkerTimeout);
+      dom.hitMarker.className = isGood ? 'show-good' : 'show-bad';
+      state.hitMarkerTimeout = setTimeout(() => {
+        dom.hitMarker.className = '';
+      }, 210);
+    }
+
+    function showToast(type, title, factorText, bodyText, duration = 4200) {
+      if (state.toastTimeout) clearTimeout(state.toastTimeout);
+      dom.feedbackToast.className = `visible ${type === 'good' ? 'toast-good' : 'toast-bad'}`;
+      dom.toastTitle.textContent = title;
+      dom.toastTitle.style.color = type === 'good' ? '#34d399' : '#f87171';
+      dom.toastFactor.textContent = factorText || '';
+      dom.toastBody.textContent = bodyText;
+      state.toastTimeout = setTimeout(() => {
+        dom.feedbackToast.classList.remove('visible');
+      }, duration);
+    }
+
+    function buildWrongShiftHint(shotShift, correctShift, scenario) {
+      const shotCurve = shotShift.startsWith('D_') ? 'Demand' : 'Supply';
+      const correctCurve = correctShift.startsWith('D_') ? 'Demand' : 'Supply';
+      const correctDir = correctShift.endsWith('RIGHT') ? 'RIGHT (increase)' : 'LEFT (decrease)';
+
+      if (shotCurve !== correctCurve) {
+        return `Wrong curve! You hit ${shotCurve}, but "${scenario.factor}" directly affects ${correctCurve === 'Demand' ? 'buyers (Demand)' : 'producers (Supply)'}. Aim for a ${correctCurve} lane.`;
+      }
+      return `Right curve (${correctCurve}), wrong direction! Ask whether this event increases or decreases ${correctCurve.toLowerCase()} — it shifts ${correctCurve} ${correctDir}.`;
+    }
+
+    // Smart Target Framing: Eye-level range positions (y = 1.48m - 1.54m, local z = -11.6m to -12.8m)
+    // Projects cleanly into the open lower-center sightline, completely clear of top Prompt & top-right Graph!
+    function spawnPhase1Targets() {
+      clearTargets(false);
+      const bayZ = -state.stationIndex * BAY_LENGTH;
+      const order = ['D_RIGHT', 'D_LEFT', 'S_RIGHT', 'S_LEFT'];
+      const positions = [
+        new THREE.Vector3(-5.1, 1.48, bayZ - 11.6),
+        new THREE.Vector3(-1.7, 1.54, bayZ - 12.8),
+        new THREE.Vector3(1.7, 1.54, bayZ - 12.8),
+        new THREE.Vector3(5.1, 1.48, bayZ - 11.6)
+      ];
+      order.forEach((code, idx) => {
+        const meta = SHIFT_META[code];
+        createTargetStand({
+          id: `shift_${code}`,
+          payload: code,
+          position: positions[idx],
+          laneTag: meta.laneTag,
+          mainText: meta.short,
+          titleText: meta.label,
+          subText: meta.sub,
+          headerBg: meta.headerBg,
+          accentInk: meta.accentInk,
+          isPhase2: false
+        });
+      });
+    }
+
+    function spawnPhase2Targets(scenario) {
+      clearTargets(false);
+      const bayZ = -state.stationIndex * BAY_LENGTH;
+      const meta = SHIFT_META[scenario.shift];
+      const options = [
+        {
+          isCorrect: true,
+          mainText: meta.eqLabel,
+          subText: meta.eqSub
+        },
+        {
+          isCorrect: false,
+          mainText: meta.distractorLabel,
+          subText: meta.distractorSub
+        }
+      ];
+
+      const arranged = Math.random() < 0.5 ? options : [options[1], options[0]];
+      const positions = [
+        new THREE.Vector3(-2.35, 1.52, bayZ - 12.0),
+        new THREE.Vector3(2.35, 1.52, bayZ - 12.0)
+      ];
+
+      arranged.forEach((opt, idx) => {
+        createTargetStand({
+          id: `eq_${idx}`,
+          payload: opt.isCorrect ? 'CORRECT_EQ' : 'WRONG_EQ',
+          position: positions[idx],
+          laneTag: `QUALIFICATION ${idx === 0 ? 'A' : 'B'} · EQUILIBRIUM E₂`,
+          mainText: opt.mainText,
+          titleText: 'New Market Equilibrium',
+          subText: opt.subText,
+          headerBg: '#1e293b',
+          accentInk: '#0f172a',
+          isPhase2: true
+        });
+      });
+    }
+
+    function ensureQueueHasIndex(index) {
+      if (index >= state.queue.length && state.mode === 'arcade') {
+        state.queue = state.queue.concat(shuffle(getFilteredScenarios()));
+      }
+    }
+
+    function loadScenario(index) {
+      ensureQueueHasIndex(index);
+
+      if (index >= state.queue.length) {
+        endGame('Course Qualification Complete!', 'You completed every market scenario in this syllabus filter.');
+        return;
+      }
+
+      state.qIndex = index;
+      state.currentScenario = state.queue[index];
+      state.phase = 1;
+      state.transitioning = false;
+      state.walkthrough.active = false;
+      dom.walkthroughBanner.classList.remove('visible');
+
+      // Prepare modular bays so upcoming corridor vignette previews the NEXT market
+      ensureQueueHasIndex(index + 1);
+      const nextScenario = state.queue[index + 1] || null;
+      syncFacilityToStation(state.stationIndex, nextScenario);
+
+      dom.scenarioMarket.textContent = `MARKET: ${state.currentScenario.market.toUpperCase()}`;
+      dom.scenarioPhase.textContent = 'PHASE 1/2 · SHOOT THE CURVE SHIFT';
+      dom.scenarioPhase.className = 'phase-tag';
+      dom.scenarioHeadline.textContent = state.currentScenario.headline;
+      dom.scenarioSubprompt.textContent = 'Identify whether Demand or Supply shifts, and aim at the matching downrange target stand.';
+
+      sdGraph.reset();
+      spawnPhase1Targets();
+      updateHudStats();
+    }
+
+    // Begin First-Person Walkthrough Transition to Next Station Bay
+    function beginStationWalkthrough() {
+      const nextQIndex = state.qIndex + 1;
+      ensureQueueHasIndex(nextQIndex);
+
+      // In Study Mode, if that was the final scenario, finish gracefully after brief pause instead of walking
+      if (nextQIndex >= state.queue.length && state.mode === 'study') {
+        state.transitioning = true;
+        setTimeout(() => {
+          if (state.screen === 'playing') {
+            endGame('Course Qualification Complete!', 'You completed every market scenario in this syllabus filter.');
+          }
+        }, 2400);
+        return;
+      }
+
+      state.transitioning = true;
+      const wt = state.walkthrough;
+      wt.active = true;
+      wt.elapsed = 0;
+      wt.duration = state.mode === 'study' ? 3.35 : 2.75; // 2.5 - 3.5s walkthrough spec
+      wt.startPos.copy(camera.position);
+      const nextBayZ = -(state.stationIndex + 1) * BAY_LENGTH;
+      wt.endPos.set(0, EYE_HEIGHT, nextBayZ + 1.85);
+      wt.startYaw = state.yaw;
+      wt.startPitch = state.pitch;
+      wt.glanceDir = state.stationIndex % 2 === 0 ? 1 : -1;
+      wt.stepCounter = 0;
+      wt.doorSoundPlayed = false;
+
+      const nextStationLabel = String(state.stationIndex + 2).padStart(2, '0');
+      dom.walkthroughBanner.innerHTML = `ADVANCING TO STATION ${nextStationLabel}... PRESS <kbd>SPACE</kbd> TO SKIP`;
+      dom.walkthroughBanner.classList.add('visible');
+    }
+
+    function finishStationWalkthrough() {
+      if (!state.walkthrough.active) return;
+      state.walkthrough.active = false;
+      dom.walkthroughBanner.classList.remove('visible');
+
+      state.stationIndex++;
+      const newBayZ = -state.stationIndex * BAY_LENGTH;
+      camera.position.set(0, EYE_HEIGHT, newBayZ + 1.85);
+      state.yaw = 0;
+      state.pitch = -0.02;
+      camera.rotation.set(state.pitch, state.yaw, 0);
+
+      clearTargets(true);
+      loadScenario(state.qIndex + 1);
+    }
+
+    function getFilteredScenarios() {
+      if (state.filter === 'demand') return SCENARIOS.filter((s) => s.type === 'demand');
+      if (state.filter === 'supply') return SCENARIOS.filter((s) => s.type === 'supply');
+      return SCENARIOS.slice();
+    }
+
+    function startGame() {
+      sfx.init();
+      sfx.playClick();
+
+      state.queue = shuffle(getFilteredScenarios());
+      state.qIndex = 0;
+      state.stationIndex = 0;
+      state.score = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.lives = 3;
+      state.timeLeft = 90;
+      state.shotsFired = 0;
+      state.shotsHitCorrect = 0;
+      state.scenariosCleared = 0;
+      state.missedMap.clear();
+      state.yaw = 0;
+      state.pitch = -0.02;
+      state.walkthrough.active = false;
+      camera.position.set(0, EYE_HEIGHT, 1.85);
+      clearTargets(true);
+
+      dom.startOverlay.classList.remove('active');
+      dom.pauseOverlay.classList.remove('active');
+      dom.endOverlay.classList.remove('active');
+      dom.hud.classList.add('active');
+      dom.crosshair.classList.add('active');
+      dom.feedbackToast.classList.remove('visible');
+      dom.walkthroughBanner.classList.remove('visible');
+
+      state.screen = 'playing';
+      loadScenario(0);
+      requestLock();
+    }
+
+    function pauseGame() {
+      if (state.screen !== 'playing') return;
+      state.screen = 'paused';
+      dom.pauseOverlay.classList.add('active');
+      dom.crosshair.classList.remove('active');
+    }
+
+    function resumeGame() {
+      if (state.screen !== 'paused') return;
+      sfx.playClick();
+      dom.pauseOverlay.classList.remove('active');
+      dom.crosshair.classList.add('active');
+      state.screen = 'playing';
+      requestLock();
+    }
+
+    function endGame(title = 'Range Debrief', subtitle = 'Review your score, shot accuracy, and any missed scenarios below.') {
+      state.screen = 'ended';
+      state.walkthrough.active = false;
+      state.transitioning = false;
+      dom.walkthroughBanner.classList.remove('visible');
+      clearTargets(true);
+
+      if (document.pointerLockElement) {
+        document.exitPointerLock();
+      }
+
+      dom.hud.classList.remove('active');
+      dom.crosshair.classList.remove('active');
+      dom.pauseOverlay.classList.remove('active');
+      dom.endOverlay.classList.add('active');
+
+      if (state.mode === 'arcade') {
+        saveHighScore(state.score);
+        dom.highScoreDisplay.textContent = `BEST ARCADE: ${getHighScore()}`;
+      }
+
+      const accuracy = state.shotsFired > 0
+        ? Math.round((state.shotsHitCorrect / state.shotsFired) * 100)
+        : 0;
+
+      dom.endEyebrow.textContent = `${state.mode === 'arcade' ? 'Arcade Qualification' : 'Study Mode'} · ${state.filter.toUpperCase()}`;
+      dom.endTitle.textContent = title;
+      dom.endSubtitle.textContent = subtitle;
+      dom.endScore.textContent = state.score.toLocaleString();
+      dom.endAccuracy.textContent = `${accuracy}%`;
+      dom.endStreak.textContent = `${state.bestStreak}x`;
+      dom.endCleared.textContent = String(state.scenariosCleared);
+
+      const missed = Array.from(state.missedMap.values());
+      if (missed.length === 0) {
+        dom.reviewContainer.innerHTML = `<div class="perfect-banner">Sharpshooter Distinction — Zero missed scenarios! Every curve shift and equilibrium call was spot-on.</div>`;
+      } else {
+        const rows = missed.map((sc) => {
+          const meta = SHIFT_META[sc.shift];
+          return `
+            <tr>
+              <td>
+                <div style="font-weight:700; color:#f8fafc; margin-bottom:2px;">${sc.market}</div>
+                <div style="color:#cbd5e1;">${sc.headline}</div>
+                <div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">${sc.explanation}</div>
+              </td>
+              <td style="white-space:nowrap; color:#cbd5e1;">${sc.factor}</td>
+              <td><span class="shift-pill ${meta.pillClass}">${meta.short} · ${meta.label}</span></td>
+              <td><span class="eq-pill">${meta.eqLabel}</span></td>
+            </tr>
+          `;
+        }).join('');
+
+        dom.reviewContainer.innerHTML = `
+          <table class="review-table">
+            <thead>
+              <tr>
+                <th>Scenario &amp; Economic Explanation</th>
+                <th>Determinant</th>
+                <th>Correct Shift</th>
+                <th>Equilibrium</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      sfx.playStationClear();
+    }
+
+    /* =========================================================================
+       9. SHOOTING, RAYCASTING & TARGET REACTION LOGIC
+       ========================================================================= */
+    const raycaster = new THREE.Raycaster();
+
+    function fireWeapon() {
+      if (state.screen !== 'playing' || state.transitioning) return;
+
+      sfx.playGunshot();
+      state.weaponRecoil = 1.0;
+      muzzleFlash.material.opacity = 0.92;
+      muzzleFlash.rotation.z = Math.random() * Math.PI * 2;
+      muzzleLight.intensity = 2.4;
+
+      dom.crosshair.classList.add('firing');
+      setTimeout(() => dom.crosshair.classList.remove('firing'), 85);
+
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+
+      const targetMeshes = [];
+      activeTargets.forEach((t) => {
+        t.group.traverse((child) => {
+          if (child.isMesh) targetMeshes.push(child);
+        });
+      });
+
+      const hits = raycaster.intersectObjects(targetMeshes, false);
+      if (hits.length === 0) {
+        const farPoint = new THREE.Vector3();
+        raycaster.ray.at(28, farPoint);
+        spawnBallisticTracer(farPoint);
+        return;
+      }
+
+      const hit = hits[0];
+      const hitTargetId = hit.object.userData.targetId;
+      const targetObj = activeTargets.find((t) => t.id === hitTargetId);
+      if (!targetObj) return;
+
+      state.shotsFired++;
+      spawnBallisticTracer(hit.point);
+
+      const sc = state.currentScenario;
+      if (state.phase === 1) {
+        const isCorrect = targetObj.payload === sc.shift;
+        addBulletHoleToTarget(targetObj, hit.point, isCorrect);
+        if (isCorrect) {
+          handlePhase1Correct(targetObj, hit.point);
+        } else {
+          handleWrongHit(targetObj, hit.point, buildWrongShiftHint(targetObj.payload, sc.shift, sc));
+        }
+      } else if (state.phase === 2) {
+        const isCorrect = targetObj.payload === 'CORRECT_EQ';
+        addBulletHoleToTarget(targetObj, hit.point, isCorrect);
+        if (isCorrect) {
+          handlePhase2Correct(targetObj, hit.point);
+        } else {
+          const meta = SHIFT_META[sc.shift];
+          const hint = `Check the Live Graph (top-right): the shifted curve intersects at E₂, moving Equilibrium Price and Quantity to ${meta.eqLabel} (${meta.eqSub}).`;
+          handleWrongHit(targetObj, hit.point, hint);
+        }
+      }
+    }
+
+    function handlePhase1Correct(targetObj, hitPoint) {
+      state.shotsHitCorrect++;
+      state.streak++;
+      if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+      const mult = Math.min(1 + Math.floor(state.streak / 2), 5);
+      const pts = 100 * mult;
+      state.score += pts;
+
+      targetObj.flippedCorrect = true;
+      targetObj.statusLampMat.color.setHex(0x10b981);
+
+      spawnTargetImpactFX(hitPoint, true);
+      sfx.playHitCorrect(state.streak);
+      showScreenFlash('good');
+      flashCrosshair('hit-good');
+      showHitMarker(true);
+
+      const sc = state.currentScenario;
+      const meta = SHIFT_META[sc.shift];
+
+      sdGraph.triggerShift(sc.shift);
+
+      state.phase = 2;
+      dom.scenarioPhase.textContent = 'PHASE 2/2 · SHOOT EQUILIBRIUM IMPACT';
+      dom.scenarioPhase.className = 'phase-tag phase-2';
+      dom.scenarioSubprompt.textContent = `Inspect ${meta.short} on the Live Graph (top-right), then shoot the resulting change in P and Q downrange!`;
+
+      showToast(
+        'good',
+        `SHIFT CONFIRMED · +${pts} PTS`,
+        `Determinant: ${sc.factor}`,
+        `${meta.label} (${meta.short})! Inspect E₂ on the Live S&D Graph and shoot the resulting equilibrium effect.`,
+        3600
+      );
+
+      spawnPhase2Targets(sc);
+      updateHudStats();
+    }
+
+    function handlePhase2Correct(targetObj, hitPoint) {
+      state.shotsHitCorrect++;
+      state.streak++;
+      if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+      const mult = Math.min(1 + Math.floor(state.streak / 2), 5);
+      const pts = 100 * mult;
+      state.score += pts;
+      state.scenariosCleared++;
+
+      let bonusText = '';
+      if (state.mode === 'arcade' && state.streak >= 3 && state.streak % 2 === 1) {
+        state.timeLeft += 3;
+        bonusText = ' · +3s TIME BONUS';
+      }
+
+      targetObj.flippedCorrect = true;
+      targetObj.statusLampMat.color.setHex(0x10b981);
+
+      spawnTargetImpactFX(hitPoint, true);
+      clearTargets(false); // Smoothly folds all target boards upward onto ceiling carriers!
+      sfx.playStationClear();
+      showScreenFlash('good');
+      flashCrosshair('hit-good');
+      showHitMarker(true);
+
+      sdGraph.lockEquilibrium();
+
+      const sc = state.currentScenario;
+      const meta = SHIFT_META[sc.shift];
+      showToast(
+        'good',
+        `STATION CLEARED · +${pts} PTS${bonusText}`,
+        `${sc.factor} · ${meta.short} ⇒ ${meta.eqLabel}`,
+        sc.explanation,
+        5000
+      );
+
+      updateHudStats();
+      beginStationWalkthrough();
+    }
+
+    function handleWrongHit(targetObj, hitPoint, hintText) {
+      state.streak = 0;
+      state.shakeTime = 0.22;
+      targetObj.recoilTimer = 0.36;
+      targetObj.wrongFlashTimer = 0.55;
+
+      state.missedMap.set(state.currentScenario.id, state.currentScenario);
+
+      spawnTargetImpactFX(hitPoint, false);
+      sfx.playHitWrong();
+      showScreenFlash('bad');
+      flashCrosshair('hit-bad');
+      showHitMarker(false);
+
+      if (state.mode === 'arcade') {
+        state.lives--;
+      }
+
+      updateHudStats();
+      showToast(
+        'bad',
+        'OFF-TARGET · STREAK RESET',
+        state.phase === 1 ? 'Curve Shift Hint' : 'Equilibrium Graph Hint',
+        hintText,
+        4800
+      );
+
+      if (state.mode === 'arcade' && state.lives <= 0) {
+        state.transitioning = true;
+        setTimeout(() => {
+          endGame('Armor Plates Depleted', 'You used all 3 range faults in Arcade Qualification. Review the missed cases below and run the course again!');
+        }, 650);
+      }
+    }
+
+    function flashCrosshair(cls) {
+      dom.crosshair.classList.add(cls);
+      setTimeout(() => dom.crosshair.classList.remove(cls), 200);
+    }
+
+    /* =========================================================================
+       10. POINTER LOCK & INPUT HANDLERS
+       ========================================================================= */
+    function requestLock() {
+      if (canvas.requestPointerLock) {
+        const promise = canvas.requestPointerLock();
+        if (promise && typeof promise.catch === 'function') {
+          promise.catch(() => {});
+        }
+      }
+    }
+
+    document.addEventListener('pointerlockchange', () => {
+      const locked = document.pointerLockElement === canvas;
+      if (!locked && state.screen === 'playing') {
+        pauseGame();
+      }
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (state.screen !== 'playing') return;
+      if (document.pointerLockElement !== canvas) return;
+      if (state.walkthrough.active) return; // Guided first-person walkthrough controls head angle smoothly
+      const sens = 0.0021 * state.sensitivity;
+      state.yaw -= e.movementX * sens;
+      state.pitch -= e.movementY * sens;
+      state.yaw = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, state.yaw));
+      state.pitch = Math.max(-Math.PI * 0.36, Math.min(Math.PI * 0.36, state.pitch));
+    });
+
+    document.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (state.screen !== 'playing') return;
+      if (document.pointerLockElement !== canvas) {
+        requestLock();
+        return;
+      }
+      fireWeapon();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      state.keys[e.code] = true;
+      if (e.code === 'KeyM') {
+        sfx.toggleMute();
+        updateMuteUI();
+      }
+      if (e.code === 'Space' && state.screen === 'playing') {
+        e.preventDefault();
+        if (state.walkthrough.active) {
+          sfx.playClick();
+          finishStationWalkthrough();
+        } else if (document.pointerLockElement === canvas) {
+          fireWeapon();
+        }
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      state.keys[e.code] = false;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       11. UI EVENT WIRING
+       ========================================================================= */
+    const modeArcadeBtn = document.getElementById('mode-arcade');
+    const modeStudyBtn = document.getElementById('mode-study');
+    modeArcadeBtn.addEventListener('click', () => {
+      sfx.playClick();
+      state.mode = 'arcade';
+      modeArcadeBtn.classList.add('selected');
+      modeStudyBtn.classList.remove('selected');
+    });
+    modeStudyBtn.addEventListener('click', () => {
+      sfx.playClick();
+      state.mode = 'study';
+      modeStudyBtn.classList.add('selected');
+      modeArcadeBtn.classList.remove('selected');
+    });
+
+    const filterBtns = {
+      mixed: document.getElementById('filter-mixed'),
+      demand: document.getElementById('filter-demand'),
+      supply: document.getElementById('filter-supply')
+    };
+    Object.entries(filterBtns).forEach(([key, btn]) => {
+      btn.addEventListener('click', () => {
+        sfx.playClick();
+        state.filter = key;
+        Object.values(filterBtns).forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+
+    document.getElementById('btn-start-game').addEventListener('click', startGame);
+    document.getElementById('btn-resume').addEventListener('click', resumeGame);
+    document.getElementById('btn-finish-report').addEventListener('click', () => {
+      sfx.playClick();
+      endGame('Course Ended Early', 'Here is your performance debrief for the stations attempted.');
+    });
+    document.getElementById('btn-quit-menu').addEventListener('click', () => {
+      sfx.playClick();
+      state.screen = 'start';
+      state.walkthrough.active = false;
+      clearTargets(true);
+      dom.hud.classList.remove('active');
+      dom.pauseOverlay.classList.remove('active');
+      dom.crosshair.classList.remove('active');
+      dom.walkthroughBanner.classList.remove('visible');
+      dom.startOverlay.classList.add('active');
+    });
+    document.getElementById('btn-play-again').addEventListener('click', startGame);
+    document.getElementById('btn-end-menu').addEventListener('click', () => {
+      sfx.playClick();
+      state.screen = 'start';
+      dom.endOverlay.classList.remove('active');
+      dom.startOverlay.classList.add('active');
+    });
+
+    [dom.btnHudMute, dom.btnStartMute, dom.btnPauseMute].forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.toggleMute();
+        updateMuteUI();
+      });
+    });
+
+    dom.sensSlider.addEventListener('input', () => {
+      state.sensitivity = parseFloat(dom.sensSlider.value);
+      dom.sensVal.textContent = state.sensitivity.toFixed(1);
+    });
+
+    /* =========================================================================
+       12. MAIN RENDER, FIRST-PERSON WALKTHROUGH & PHYSICS LOOP
+       ========================================================================= */
+    const clock = new THREE.Clock();
+
+    function smoothstep(x) {
+      const t = Math.max(0, Math.min(1, x));
+      return t * t * (3 - 2 * t);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      if (state.screen === 'playing') {
+        // Arcade countdown timer (paused during station walkthrough transitions!)
+        if (state.mode === 'arcade' && !state.transitioning) {
+          state.timeLeft -= dt;
+          if (state.timeLeft <= 0) {
+            state.timeLeft = 0;
+            updateHudStats();
+            endGame("Time's Up!", 'Your 90-second Arcade qualification run is complete.');
+            renderer.render(scene, camera);
+            return;
+          }
+          dom.hudTimer.textContent = `${Math.ceil(state.timeLeft)}s`;
+          dom.hudTimer.className = 'stat-value' + (state.timeLeft <= 15 ? ' accent-coral' : '');
+        }
+
+        let isWalkingNow = false;
+
+        if (state.walkthrough.active) {
+          // AUTOMATED FIRST-PERSON MULTI-BAY WALKTHROUGH SEQUENCE
+          const wt = state.walkthrough;
+          wt.elapsed += dt;
+          const rawP = Math.min(1, wt.elapsed / wt.duration);
+
+          // Open blast doors & swing center shooting bench gate open during first 0.55s
+          const currentBay = getCurrentBayObject(state.stationIndex);
+          if (!wt.doorSoundPlayed && wt.elapsed > 0.12) {
+            wt.doorSoundPlayed = true;
+            sfx.playDoorServo();
+          }
+          const doorOpen = smoothstep(wt.elapsed / 0.55);
+          setBayDoorOpen(currentBay, doorOpen);
+
+          // Begin walking smoothly once bench gate clears (0.14 -> 0.96 normalized timeline)
+          const walkT = smoothstep((rawP - 0.1) / 0.86);
+          camera.position.lerpVectors(wt.startPos, wt.endPos, walkT);
+
+          // Realistic walking head-bob + rhythmic concrete footsteps
+          const walkActiveFactor = Math.sin(Math.min(1, Math.max(0, (rawP - 0.08) / 0.88)) * Math.PI);
+          if (walkActiveFactor > 0.12) {
+            isWalkingNow = true;
+            state.walkTime += dt * 11.5;
+            const bobY = Math.sin(state.walkTime * 2) * 0.048 * walkActiveFactor;
+            const swayX = Math.cos(state.walkTime) * 0.032 * walkActiveFactor;
+            camera.position.y = EYE_HEIGHT + bobY;
+            camera.position.x += swayX;
+
+            const stepIdx = Math.floor(state.walkTime / Math.PI);
+            if (stepIdx > wt.stepCounter) {
+              wt.stepCounter = stepIdx;
+              sfx.playFootstep(stepIdx);
+            }
+          }
+
+          // Subtle natural look-pan toward the real-world Market Vignette alcove as we pass through the corridor (walkT ~ 0.72)
+          const baseYaw = wt.startYaw * (1 - smoothstep(rawP * 2.2));
+          const vignetteBell = Math.exp(-Math.pow((walkT - 0.74) / 0.14, 2));
+          const glanceYaw = wt.glanceDir * 0.19 * vignetteBell;
+          const basePitch = wt.startPitch * (1 - smoothstep(rawP * 2.2)) - 0.02 * smoothstep(rawP * 2.2);
+
+          camera.rotation.y = baseYaw + glanceYaw;
+          camera.rotation.x = basePitch - 0.025 * vignetteBell;
+
+          if (rawP >= 1) {
+            finishStationWalkthrough();
+          }
+        } else {
+          // NORMAL SHOOTING BOOTH MOVEMENT (WASD)
+          const bayZ = -state.stationIndex * BAY_LENGTH;
+          const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+          const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+          const move = new THREE.Vector3();
+          if (state.keys['KeyW'] || state.keys['ArrowUp']) move.add(forward);
+          if (state.keys['KeyS'] || state.keys['ArrowDown']) move.sub(forward);
+          if (state.keys['KeyD'] || state.keys['ArrowRight']) move.add(right);
+          if (state.keys['KeyA'] || state.keys['ArrowLeft']) move.sub(right);
+
+          if (move.lengthSq() > 0) {
+            isWalkingNow = true;
+            move.normalize().multiplyScalar(5.4 * dt);
+            camera.position.add(move);
+            // Keep shooter realistically behind the wooden/steel booth bench inside current station
+            camera.position.x = Math.max(-6.2, Math.min(6.2, camera.position.x));
+            camera.position.z = Math.max(bayZ + 1.25, Math.min(bayZ + 3.25, camera.position.z));
+
+            state.walkTime += dt * 9.5;
+            camera.position.y = EYE_HEIGHT + Math.sin(state.walkTime * 2) * 0.026;
+            const stepIdx = Math.floor(state.walkTime / Math.PI);
+            if (stepIdx > state.lastStepCount) {
+              state.lastStepCount = stepIdx;
+              sfx.playFootstep(stepIdx);
+            }
+          } else {
+            camera.position.y += (EYE_HEIGHT - camera.position.y) * Math.min(1, dt * 10);
+          }
+
+          // Camera aim + subtle flinch on range fault
+          let shakeX = 0, shakeY = 0;
+          if (state.shakeTime > 0) {
+            state.shakeTime = Math.max(0, state.shakeTime - dt);
+            const mag = state.shakeTime * 0.12;
+            shakeX = (Math.random() - 0.5) * mag;
+            shakeY = (Math.random() - 0.5) * mag;
+          }
+          camera.rotation.y = state.yaw + shakeX;
+          camera.rotation.x = state.pitch + shakeY;
+        }
+
+        // Tactical Weapon View-Model Walk Sway + Slide Blowback Recoil
+        state.weaponRecoil = Math.max(0, state.weaponRecoil - dt * 8.5);
+        const bobX = isWalkingNow ? Math.cos(state.walkTime) * 0.014 : Math.cos(elapsed * 1.4) * 0.002;
+        const bobY = isWalkingNow ? Math.abs(Math.sin(state.walkTime)) * 0.016 : Math.sin(elapsed * 2.0) * 0.003;
+        const walkTilt = state.walkthrough.active ? -0.08 : 0; // Slightly lowered tactical ready carry while advancing!
+
+        weaponGroup.position.set(
+          weaponBasePos.x + bobX,
+          weaponBasePos.y - bobY + state.weaponRecoil * 0.018 + (state.walkthrough.active ? -0.02 : 0),
+          weaponBasePos.z + state.weaponRecoil * 0.075
+        );
+        weaponGroup.rotation.x = state.weaponRecoil * 0.16 + walkTilt;
+        // Reciprocating bolt/slide blowback
+        slideGroup.position.z = state.weaponRecoil * 0.085;
+
+        if (muzzleFlash.material.opacity > 0) {
+          muzzleFlash.material.opacity = Math.max(0, muzzleFlash.material.opacity - dt * 22);
+          muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 50);
+        }
+
+        sdGraph.update(dt);
+      } else {
+        // Gentle tactical range preview camera on Start / End overlays
+        const bayZ = -state.stationIndex * BAY_LENGTH;
+        camera.position.set(Math.sin(elapsed * 0.22) * 2.4, 2.05, bayZ + 2.4);
+        camera.lookAt(0, 1.65, bayZ - 12);
+      }
+
+      // Animate Active Overhead Rail Target Stands
+      const railSpeed = state.mode === 'arcade' ? 1.1 : 0.0;
+      const railAmp = state.mode === 'arcade' ? 0.36 : 0.0;
+      activeTargets.forEach((t) => {
+        const glideX = Math.sin(elapsed * railSpeed + t.phaseOffset) * railAmp;
+        t.group.position.set(t.basePos.x + glideX, t.basePos.y, t.basePos.z);
+
+        // Snap-down deployment from overhead carrier clamp
+        if (t.deployProgress < 1) {
+          t.deployProgress = Math.min(1, t.deployProgress + dt * 5.2);
+        }
+        const deployEase = 1 - Math.pow(1 - t.deployProgress, 3);
+        let hingeAngle = -1.25 * (1 - deployEase);
+
+        // Physical target kickback swing on wrong hit
+        if (t.recoilTimer > 0) {
+          t.recoilTimer = Math.max(0, t.recoilTimer - dt);
+          hingeAngle -= Math.sin((t.recoilTimer / 0.36) * Math.PI * 2) * (t.recoilTimer / 0.36) * 0.55;
+        }
+        t.hingePivot.rotation.x = hingeAngle;
+
+        if (t.wrongFlashTimer > 0) {
+          t.wrongFlashTimer = Math.max(0, t.wrongFlashTimer - dt);
+          t.statusLampMat.color.setHex(0xef4444);
+        } else if (!t.flippedCorrect) {
+          t.statusLampMat.color.setHex(0xfbbf24);
+        }
+      });
+
+      // Animate Retiring Targets (Physical Flip-Up onto Overhead Rail Carrier before Despawn)
+      for (let i = retiringTargets.length - 1; i >= 0; i--) {
+        const rt = retiringTargets[i];
+        rt.retireProgress += dt * (rt.flippedCorrect ? 4.8 : 3.4);
+        if (rt.retireProgress >= 1) {
+          scene.remove(rt.group);
+          retiringTargets.splice(i, 1);
+        } else {
+          const ease = 1 - Math.pow(1 - rt.retireProgress, 2);
+          rt.hingePivot.rotation.x = -1.42 * ease;
+        }
+      }
+
+      // Update Ballistic Tracers
+      for (let i = activeTracers.length - 1; i >= 0; i--) {
+        const tr = activeTracers[i];
+        tr.life -= dt;
+        if (tr.life <= 0) {
+          scene.remove(tr.mesh);
+          tr.mesh.geometry.dispose();
+          tr.mesh.material.dispose();
+          activeTracers.splice(i, 1);
+        } else {
+          tr.mesh.material.opacity = (tr.life / tr.maxLife) * 0.72;
+        }
+      }
+
+      // Update Gunsmoke Puffs
+      for (let i = activeSmoke.length - 1; i >= 0; i--) {
+        const sm = activeSmoke[i];
+        sm.life -= dt;
+        if (sm.life <= 0) {
+          scene.remove(sm.mesh);
+          sm.mesh.geometry.dispose();
+          sm.mesh.material.dispose();
+          activeSmoke.splice(i, 1);
+        } else {
+          const p = 1 - sm.life / sm.maxLife;
+          sm.mesh.position.addScaledVector(sm.vel, dt);
+          sm.mesh.scale.setScalar(1 + p * 3.2);
+          sm.mesh.material.opacity = (1 - p) * 0.24;
+        }
+      }
+
+      // Update Spinning Brass Casings
+      for (let i = activeCasings.length - 1; i >= 0; i--) {
+        const cs = activeCasings[i];
+        cs.life -= dt;
+        if (cs.life <= 0) {
+          scene.remove(cs.mesh);
+          cs.mesh.geometry.dispose();
+          activeCasings.splice(i, 1);
+        } else {
+          cs.vel.y -= 13.5 * dt;
+          cs.mesh.position.addScaledVector(cs.vel, dt);
+          cs.mesh.rotation.x += cs.rot.x * dt;
+          cs.mesh.rotation.y += cs.rot.y * dt;
+          cs.mesh.rotation.z += cs.rot.z * dt;
+        }
+      }
+
+      // Update Paper Confetti & Metallic Spark Particles
+      for (let i = activeParticles.length - 1; i >= 0; i--) {
+        const p = activeParticles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          p.mesh.material.dispose();
+          activeParticles.splice(i, 1);
+        } else {
+          p.vel.y -= p.gravity * dt;
+          p.mesh.position.addScaledVector(p.vel, dt);
+          p.mesh.rotation.x += p.rotSpeed.x * dt;
+          p.mesh.rotation.y += p.rotSpeed.y * dt;
+          p.mesh.material.opacity = Math.min(1, (p.life / p.maxLife) * 1.4);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
