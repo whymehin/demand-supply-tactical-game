@@ -3264,6 +3264,9 @@
       holeGroup.add(hole);
       holeGroup.add(ring);
       holeGroup.position.set(localPt.x, localPt.y, 0.014);
+      holeGroup.traverse((obj) => {
+        obj.userData.targetId = targetObj.id;
+      });
       targetObj.hingePivot.add(holeGroup);
     }
 
@@ -3754,7 +3757,7 @@
        ========================================================================= */
     const raycaster = new THREE.Raycaster();
 
-    function fireWeapon(ndcX = 0, ndcY = 0) {
+    function fireWeapon(ndcX = 0, ndcY = 0, fallbackToCrosshair = false) {
       if (state.screen !== 'playing' || state.transitioning) return;
 
       sfx.playGunshot();
@@ -3766,7 +3769,7 @@
       dom.crosshair.classList.add('firing');
       setTimeout(() => dom.crosshair.classList.remove('firing'), 85);
 
-      raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+      camera.updateMatrixWorld();
 
       const targetMeshes = [];
       activeTargets.forEach((t) => {
@@ -3775,43 +3778,14 @@
         });
       });
 
-      const hits = raycaster.intersectObjects(targetMeshes, false);
-      if (hits.length === 0) {
-        const farPoint = new THREE.Vector3();
-        raycaster.ray.at(28, farPoint);
-        spawnBallisticTracer(farPoint);
-        return;
+      raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+      let hits = raycaster.intersectObjects(targetMeshes, false);
+
+      // If tapping the screen as a trigger didn't land directly on a target, fire at the center crosshair
+      if (hits.length === 0 && fallbackToCrosshair && (ndcX !== 0 || ndcY !== 0)) {
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+        hits = raycaster.intersectObjects(targetMeshes, false);
       }
-
-      const hit = hits[0];
-      const hitTargetId = hit.object.userData.targetId;
-      const targetObj = activeTargets.find((t) => t.id === hitTargetId);
-      if (!targetObj) return;
-
-      state.shotsFired++;
-      spawnBallisticTracer(hit.point);
-
-      const sc = state.currentScenario;
-      if (state.phase === 1) {
-        const isCorrect = targetObj.payload === sc.shift;
-        addBulletHoleToTarget(targetObj, hit.point, isCorrect);
-        if (isCorrect) {
-          handlePhase1Correct(targetObj, hit.point);
-        } else {
-          handleWrongHit(targetObj, hit.point, buildWrongShiftHint(targetObj.payload, sc.shift, sc));
-        }
-      } else if (state.phase === 2) {
-        const isCorrect = targetObj.payload === 'CORRECT_EQ';
-        addBulletHoleToTarget(targetObj, hit.point, isCorrect);
-        if (isCorrect) {
-          handlePhase2Correct(targetObj, hit.point);
-        } else {
-          const meta = SHIFT_META[sc.shift];
-          const hint = `Check the Live Graph (top-right): the shifted curve intersects at E₂, moving Equilibrium Price and Quantity to ${meta.eqLabel} (${meta.eqSub}).`;
-          handleWrongHit(targetObj, hit.point, hint);
-        }
-      }
-    }
 
     function handlePhase1Correct(targetObj, hitPoint) {
       state.shotsHitCorrect++;
@@ -4182,7 +4156,7 @@
               const rect = canvas.getBoundingClientRect();
               const ndcX = ((t.clientX - rect.left) / rect.width) * 2 - 1;
               const ndcY = -((t.clientY - rect.top) / rect.height) * 2 + 1;
-              fireWeapon(ndcX, ndcY);
+              fireWeapon(ndcX, ndcY, true);
             }
           }
           break;
