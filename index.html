@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>EQUILIBRIUM // Tactical Range Economics S&amp;D Simulator</title>
   <meta name="description" content="A realistic 3D indoor tactical range First-Person Shooter that teaches how shifts in demand and supply affect market equilibrium price and quantity." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,12 +38,16 @@
       margin: 0;
       padding: 0;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
       background: var(--bg-deep);
       color: var(--text-primary);
       font-family: var(--font-sans);
@@ -56,6 +60,7 @@
       width: 100%;
       height: 100%;
       display: block;
+      touch-action: none;
       z-index: 1;
     }
 
@@ -401,6 +406,8 @@
     #walkthrough-banner.visible {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+      cursor: pointer;
     }
     #walkthrough-banner kbd {
       background: rgba(250, 204, 21, 0.2);
@@ -831,6 +838,153 @@
       font-size: 14.5px;
     }
 
+    /* Ensure overlays and review tables scroll smoothly on touch devices */
+    .overlay {
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+    .panel {
+      touch-action: pan-y;
+    }
+    .review-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
+
+    /* Graph Zoom Button (visible on mobile/tablet) */
+    #btn-graph-zoom {
+      display: none;
+      pointer-events: auto;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .graph-hud.graph-zoomed {
+      position: fixed !important;
+      top: 50% !important;
+      left: 50% !important;
+      right: auto !important;
+      transform: translate(-50%, -50%) !important;
+      width: min(92vw, 390px) !important;
+      z-index: 28 !important;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85) !important;
+    }
+    .graph-hud.graph-zoomed #sd-graph-canvas {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 740 / 632;
+    }
+
+    /* Touchscreen Controls Layer (Visible on Smartphones & Tablets) */
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      z-index: 22;
+      pointer-events: none;
+      display: none;
+    }
+    body.touch-active #hud.active ~ #touch-controls,
+    body.touch-active #touch-controls.active {
+      display: block;
+    }
+
+    #touch-joystick {
+      position: absolute;
+      left: max(18px, env(safe-area-inset-left, 18px));
+      bottom: max(22px, env(safe-area-inset-bottom, 22px));
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(18, 24, 33, 0.62);
+      border: 2px solid rgba(226, 232, 240, 0.36);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    #touch-joystick::after {
+      content: 'MOVE';
+      position: absolute;
+      bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: rgba(203, 213, 225, 0.58);
+      pointer-events: none;
+    }
+    #touch-knob {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f8fafc, #94a3b8);
+      border: 2px solid #0f172a;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    #touch-fire-btn {
+      position: absolute;
+      right: max(20px, env(safe-area-inset-right, 20px));
+      bottom: max(24px, env(safe-area-inset-bottom, 24px));
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706);
+      border: 3px solid rgba(254, 243, 199, 0.85);
+      color: #161209;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 28px rgba(217, 119, 6, 0.52);
+      transition: transform 0.07s ease, filter 0.07s ease;
+    }
+    #touch-fire-btn:active,
+    #touch-fire-btn.pressed {
+      transform: scale(0.91);
+      filter: brightness(1.12);
+    }
+
+    #touch-aim-hint {
+      position: absolute;
+      bottom: max(32px, env(safe-area-inset-bottom, 32px));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(18, 24, 33, 0.82);
+      border: 1px solid rgba(226, 232, 240, 0.3);
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0.92;
+      transition: opacity 0.4s ease;
+    }
+    #touch-aim-hint.hidden {
+      opacity: 0;
+    }
+
     @media (max-width: 1320px) {
       .hud-top-bar {
         grid-template-columns: 184px minmax(360px, 1fr) 380px;
@@ -842,19 +996,150 @@
       #sd-graph-canvas { width: 348px; height: 298px; }
     }
 
-    @media (max-width: 980px) {
+    /* Tablets & Medium Screens */
+    @media (max-width: 1024px) {
+      #hud {
+        padding: max(10px, env(safe-area-inset-top, 10px)) max(12px, env(safe-area-inset-right, 12px)) 12px max(12px, env(safe-area-inset-left, 12px));
+      }
       .mode-grid, .analytics-metrics { grid-template-columns: 1fr 1fr; }
       .hud-top-bar {
         grid-template-columns: 1fr auto;
+        gap: 10px;
       }
+      .hud-stats { width: auto; max-width: 240px; }
       .scenario-banner {
         grid-column: 1 / -1;
         order: 3;
         width: 100%;
+        padding: 12px 16px;
       }
-      .graph-hud { width: 310px; }
-      #sd-graph-canvas { width: 278px; height: 238px; }
+      #scenario-headline { font-size: clamp(16px, 2.4vw, 21px); }
+      #scenario-subprompt { font-size: 12.5px; margin-top: 5px; }
+      .graph-hud { width: 264px; padding: 9px 11px 11px; }
+      #sd-graph-canvas { width: 240px; height: 205px; }
+      #btn-graph-zoom { display: inline-block; }
       .keybind-strip { display: none; }
+    }
+
+    /* Smartphones (Portrait) */
+    @media (max-width: 680px) {
+      .panel {
+        padding: 20px 18px;
+        border-radius: 14px;
+      }
+      .mode-grid, .filter-group {
+        grid-template-columns: 1fr;
+        gap: 9px;
+      }
+      .analytics-metrics {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .controls-summary { display: none; }
+      .btn-row { justify-content: stretch; }
+      .btn-row .btn { flex: 1 1 100%; padding: 13px 16px; }
+
+      .hud-top-bar {
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+      }
+      .hud-stats {
+        width: 100%;
+        max-width: none;
+        gap: 6px;
+      }
+      .stat-row { gap: 5px; }
+      .stat-chip { padding: 5px 8px; border-radius: 8px; }
+      .stat-label { font-size: 9px; }
+      .stat-value { font-size: 15px; }
+      .mini-btn { font-size: 10px; padding: 5px 7px; }
+
+      .graph-hud {
+        width: 186px;
+        padding: 7px 8px 8px;
+        border-radius: 12px;
+      }
+      .graph-header { margin-bottom: 5px; }
+      .graph-title { display: none; }
+      .graph-status { font-size: 10px; }
+      #sd-graph-canvas { width: 168px; height: 144px; }
+
+      .scenario-banner {
+        padding: 10px 12px 11px;
+        border-radius: 12px;
+      }
+      .scenario-meta { gap: 5px; margin-bottom: 6px; }
+      .station-tag, .market-tag, .phase-tag {
+        font-size: 10.5px;
+        padding: 2.5px 7px;
+      }
+      #scenario-headline { font-size: 15px; line-height: 1.3; }
+      #scenario-subprompt { font-size: 11.5px; margin-top: 4px; }
+
+      #feedback-toast {
+        bottom: max(126px, calc(env(safe-area-inset-bottom, 16px) + 114px));
+        width: calc(100vw - 24px);
+        padding: 10px 13px;
+      }
+      #toast-title { font-size: 11px; }
+      #toast-factor { font-size: 10.5px; }
+      #toast-body { font-size: 12.5px; }
+
+      #walkthrough-banner {
+        bottom: max(188px, calc(env(safe-area-inset-bottom, 16px) + 174px));
+        font-size: 11px;
+        padding: 7px 14px;
+      }
+
+      #touch-joystick { width: 98px; height: 98px; }
+      #touch-knob { width: 40px; height: 40px; }
+      #touch-fire-btn { width: 78px; height: 78px; font-size: 13px; }
+      #touch-aim-hint { font-size: 10px; bottom: max(16px, env(safe-area-inset-bottom, 16px)); }
+    }
+
+    /* Smartphones (Landscape — Short Height Optimization) */
+    @media (max-height: 520px) and (max-width: 980px) {
+      #hud {
+        padding: 6px max(12px, env(safe-area-inset-right, 12px)) 6px max(12px, env(safe-area-inset-left, 12px));
+      }
+      .hud-top-bar {
+        grid-template-columns: 152px 1fr 200px;
+        gap: 8px;
+      }
+      .hud-stats { width: 152px; gap: 4px; }
+      .stat-chip { padding: 3px 6px; }
+      .stat-label { font-size: 8.5px; }
+      .stat-value { font-size: 13px; }
+      .mini-btn { font-size: 9.5px; padding: 4px 6px; }
+
+      .scenario-banner {
+        grid-column: auto;
+        order: 0;
+        padding: 7px 12px;
+        border-radius: 10px;
+      }
+      .scenario-meta { gap: 5px; margin-bottom: 4px; }
+      .station-tag, .market-tag, .phase-tag { font-size: 9.5px; padding: 2px 6px; }
+      #scenario-headline { font-size: 13.5px; line-height: 1.25; }
+      #scenario-subprompt { display: none; }
+
+      .graph-hud { width: 200px; padding: 6px 7px 7px; border-radius: 10px; }
+      .graph-title { display: none; }
+      .graph-status { font-size: 9.5px; }
+      #sd-graph-canvas { width: 184px; height: 156px; }
+      #btn-graph-zoom { display: inline-block; }
+
+      #feedback-toast {
+        bottom: 14px;
+        width: min(460px, calc(100vw - 240px));
+        padding: 8px 12px;
+      }
+      #toast-body { font-size: 11.5px; }
+      #walkthrough-banner { bottom: 72px; font-size: 11px; padding: 6px 13px; }
+      #touch-joystick { width: 88px; height: 88px; bottom: 12px; }
+      #touch-knob { width: 36px; height: 36px; }
+      #touch-fire-btn { width: 72px; height: 72px; bottom: 14px; font-size: 12px; }
+      #touch-aim-hint { display: none; }
     }
   </style>
 </head>
@@ -904,8 +1189,9 @@
           </div>
         </div>
         <div class="hud-controls-mini">
-          <button id="btn-hud-mute" class="mini-btn" type="button">SFX: ON [M]</button>
-          <span id="hud-progress" class="mini-btn" style="cursor:default;">CASE 1 / 30</span>
+          <button id="btn-hud-pause" class="mini-btn" type="button">PAUSE</button>
+          <button id="btn-hud-mute" class="mini-btn" type="button">SFX: ON</button>
+          <span id="hud-progress" class="mini-btn" style="cursor:default;">CASE 1/30</span>
         </div>
       </div>
 
@@ -919,10 +1205,11 @@
         <div id="scenario-subprompt">Aim downrange at the target stand showing the correct curve shift and fire.</div>
       </div>
 
-      <div class="graph-hud">
+      <div class="graph-hud" id="graph-hud">
         <div class="graph-header">
           <span class="graph-title">Live Supply &amp; Demand</span>
           <span id="graph-status" class="graph-status">E₁ INITIAL</span>
+          <button id="btn-graph-zoom" type="button">ZOOM</button>
         </div>
         <canvas id="sd-graph-canvas" width="740" height="632"></canvas>
       </div>
@@ -943,6 +1230,15 @@
     <div class="keybind-strip">
       <kbd>WASD</kbd> Booth Move &nbsp;·&nbsp; <kbd>Mouse</kbd> Aim &nbsp;·&nbsp; <kbd>Click</kbd> Fire &nbsp;·&nbsp; <kbd>Space</kbd> Skip Walk &nbsp;·&nbsp; <kbd>M</kbd> Mute &nbsp;·&nbsp; <kbd>ESC</kbd> Pause
     </div>
+  </div>
+
+  <!-- Touchscreen Controls Overlay (Smartphones & Tablets) -->
+  <div id="touch-controls">
+    <div id="touch-joystick" aria-label="Move Joystick">
+      <div id="touch-knob"></div>
+    </div>
+    <div id="touch-aim-hint">DRAG SCREEN TO AIM · TAP TARGET OR FIRE</div>
+    <button id="touch-fire-btn" type="button" aria-label="Fire Weapon">FIRE</button>
   </div>
 
   <!-- Start Menu Overlay -->
@@ -2997,6 +3293,8 @@
       yaw: 0,
       pitch: -0.02,
       keys: {},
+      isTouchDevice: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches),
+      touchMove: { x: 0, y: 0 },
       weaponRecoil: 0,
       walkTime: 0,
       lastStepCount: 0,
@@ -3056,9 +3354,17 @@
       toastFactor: document.getElementById('toast-factor'),
       toastBody: document.getElementById('toast-body'),
       highScoreDisplay: document.getElementById('high-score-display'),
+      btnHudPause: document.getElementById('btn-hud-pause'),
       btnHudMute: document.getElementById('btn-hud-mute'),
       btnStartMute: document.getElementById('btn-start-mute'),
       btnPauseMute: document.getElementById('btn-pause-mute'),
+      graphHud: document.getElementById('graph-hud'),
+      btnGraphZoom: document.getElementById('btn-graph-zoom'),
+      touchControls: document.getElementById('touch-controls'),
+      touchJoystick: document.getElementById('touch-joystick'),
+      touchKnob: document.getElementById('touch-knob'),
+      touchFireBtn: document.getElementById('touch-fire-btn'),
+      touchAimHint: document.getElementById('touch-aim-hint'),
       sensSlider: document.getElementById('sensitivity-slider'),
       sensVal: document.getElementById('sensitivity-val'),
       endEyebrow: document.getElementById('end-eyebrow'),
@@ -3070,6 +3376,10 @@
       endCleared: document.getElementById('end-cleared'),
       reviewContainer: document.getElementById('review-container')
     };
+
+    if (state.isTouchDevice) {
+      document.body.classList.add('touch-active');
+    }
 
     dom.highScoreDisplay.textContent = `BEST ARCADE: ${getHighScore()}`;
 
@@ -3289,7 +3599,9 @@
       wt.doorSoundPlayed = false;
 
       const nextStationLabel = String(state.stationIndex + 2).padStart(2, '0');
-      dom.walkthroughBanner.innerHTML = `ADVANCING TO STATION ${nextStationLabel}... PRESS <kbd>SPACE</kbd> TO SKIP`;
+      dom.walkthroughBanner.innerHTML = state.isTouchDevice
+        ? `ADVANCING TO STATION ${nextStationLabel}... TAP TO SKIP`
+        : `ADVANCING TO STATION ${nextStationLabel}... PRESS <kbd>SPACE</kbd> TO SKIP`;
       dom.walkthroughBanner.classList.add('visible');
     }
 
@@ -3442,7 +3754,7 @@
        ========================================================================= */
     const raycaster = new THREE.Raycaster();
 
-    function fireWeapon() {
+    function fireWeapon(ndcX = 0, ndcY = 0) {
       if (state.screen !== 'playing' || state.transitioning) return;
 
       sfx.playGunshot();
@@ -3454,7 +3766,7 @@
       dom.crosshair.classList.add('firing');
       setTimeout(() => dom.crosshair.classList.remove('firing'), 85);
 
-      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
 
       const targetMeshes = [];
       activeTargets.forEach((t) => {
@@ -3624,9 +3936,38 @@
     }
 
     /* =========================================================================
-       10. POINTER LOCK & INPUT HANDLERS
+       10. POINTER LOCK, TOUCHSCREEN & RESPONSIVE CAMERA HANDLERS
        ========================================================================= */
+    function enableTouchMode() {
+      if (!state.isTouchDevice) {
+        state.isTouchDevice = true;
+        document.body.classList.add('touch-active');
+      }
+    }
+
+    function updateResponsiveCamera() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const aspect = w / Math.max(1, h);
+      camera.aspect = aspect;
+      // Widen vertical FOV on portrait phones and tablets so all 4 target stands stay comfortably framed
+      if (aspect < 0.85) {
+        camera.fov = 84;
+      } else if (aspect < 1.15) {
+        camera.fov = 74;
+      } else if (w <= 1024) {
+        camera.fov = 70;
+      } else {
+        camera.fov = 66;
+      }
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    updateResponsiveCamera();
+
     function requestLock() {
+      // Never force Pointer Lock on touchscreens (unsupported on iOS Safari & interrupts mobile aiming)
+      if (state.isTouchDevice) return;
       if (canvas.requestPointerLock) {
         const promise = canvas.requestPointerLock();
         if (promise && typeof promise.catch === 'function') {
@@ -3636,6 +3977,7 @@
     }
 
     document.addEventListener('pointerlockchange', () => {
+      if (state.isTouchDevice) return;
       const locked = document.pointerLockElement === canvas;
       if (!locked && state.screen === 'playing') {
         pauseGame();
@@ -3645,7 +3987,7 @@
     document.addEventListener('mousemove', (e) => {
       if (state.screen !== 'playing') return;
       if (document.pointerLockElement !== canvas) return;
-      if (state.walkthrough.active) return; // Guided first-person walkthrough controls head angle smoothly
+      if (state.walkthrough.active) return;
       const sens = 0.0021 * state.sensitivity;
       state.yaw -= e.movementX * sens;
       state.pitch -= e.movementY * sens;
@@ -3654,13 +3996,15 @@
     });
 
     document.addEventListener('mousedown', (e) => {
+      if (state.isTouchDevice) return;
       if (e.button !== 0) return;
       if (state.screen !== 'playing') return;
+      if (e.target && e.target.closest && e.target.closest('button, #walkthrough-banner, #graph-hud')) return;
       if (document.pointerLockElement !== canvas) {
         requestLock();
         return;
       }
-      fireWeapon();
+      fireWeapon(0, 0);
     });
 
     document.addEventListener('keydown', (e) => {
@@ -3674,8 +4018,8 @@
         if (state.walkthrough.active) {
           sfx.playClick();
           finishStationWalkthrough();
-        } else if (document.pointerLockElement === canvas) {
-          fireWeapon();
+        } else if (document.pointerLockElement === canvas || state.isTouchDevice) {
+          fireWeapon(0, 0);
         }
       }
     });
@@ -3684,11 +4028,172 @@
       state.keys[e.code] = false;
     });
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+    window.addEventListener('resize', updateResponsiveCamera);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(updateResponsiveCamera, 120);
     });
+
+    // --- MULTI-TOUCH CONTROLS (VIRTUAL JOYSTICK + DRAG-TO-AIM + DIRECT TAP-TO-SHOOT) ---
+    let joyTouchId = null;
+    let aimTouchId = null;
+    let aimStartX = 0, aimStartY = 0, aimLastX = 0, aimLastY = 0, aimStartTime = 0, aimTotalDist = 0;
+
+    function resetJoystick() {
+      joyTouchId = null;
+      state.touchMove.x = 0;
+      state.touchMove.y = 0;
+      if (dom.touchKnob) dom.touchKnob.style.transform = 'translate3d(0px, 0px, 0px)';
+    }
+
+    function updateJoystickFromTouch(touch) {
+      const rect = dom.touchJoystick.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.34;
+      let dx = touch.clientX - cx;
+      let dy = touch.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      state.touchMove.x = dx / maxR;
+      state.touchMove.y = -dy / maxR; // Up on pad = move forward
+      dom.touchKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`;
+    }
+
+    dom.touchJoystick.addEventListener('touchstart', (e) => {
+      enableTouchMode();
+      if (state.screen !== 'playing') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (joyTouchId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateJoystickFromTouch(t);
+      }
+    }, { passive: false });
+
+    dom.touchJoystick.addEventListener('touchmove', (e) => {
+      if (joyTouchId === null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          updateJoystickFromTouch(t);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const endJoystickTouch = (e) => {
+      if (joyTouchId === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          resetJoystick();
+          break;
+        }
+      }
+    };
+    dom.touchJoystick.addEventListener('touchend', endJoystickTouch, { passive: false });
+    dom.touchJoystick.addEventListener('touchcancel', endJoystickTouch, { passive: false });
+
+    // Dedicated Ergonomic Right-Thumb FIRE Trigger (Zero-delay touchstart)
+    dom.touchFireBtn.addEventListener('touchstart', (e) => {
+      enableTouchMode();
+      e.preventDefault();
+      e.stopPropagation();
+      if (dom.touchAimHint) dom.touchAimHint.classList.add('hidden');
+      dom.touchFireBtn.classList.add('pressed');
+      if (state.screen === 'playing') {
+        if (state.walkthrough.active) {
+          sfx.playClick();
+          finishStationWalkthrough();
+        } else {
+          fireWeapon(0, 0);
+        }
+      }
+    }, { passive: false });
+
+    const releaseFireBtn = () => dom.touchFireBtn.classList.remove('pressed');
+    dom.touchFireBtn.addEventListener('touchend', releaseFireBtn, { passive: true });
+    dom.touchFireBtn.addEventListener('touchcancel', releaseFireBtn, { passive: true });
+
+    // 3D Viewport Touch: Drag anywhere to Aim, or Quick-Tap directly on a Target to Shoot!
+    canvas.addEventListener('touchstart', (e) => {
+      enableTouchMode();
+      if (state.screen !== 'playing') return;
+      e.preventDefault();
+      if (dom.graphHud.classList.contains('graph-zoomed')) {
+        dom.graphHud.classList.remove('graph-zoomed');
+        dom.btnGraphZoom.textContent = 'ZOOM';
+        return;
+      }
+      if (aimTouchId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        aimTouchId = t.identifier;
+        aimStartX = aimLastX = t.clientX;
+        aimStartY = aimLastY = t.clientY;
+        aimStartTime = performance.now();
+        aimTotalDist = 0;
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (state.screen !== 'playing' || aimTouchId === null) return;
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === aimTouchId) {
+          const dx = t.clientX - aimLastX;
+          const dy = t.clientY - aimLastY;
+          aimLastX = t.clientX;
+          aimLastY = t.clientY;
+          aimTotalDist += Math.hypot(dx, dy);
+
+          if (!state.walkthrough.active) {
+            const touchSens = 0.0044 * state.sensitivity;
+            state.yaw -= dx * touchSens;
+            state.pitch -= dy * touchSens;
+            state.yaw = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, state.yaw));
+            state.pitch = Math.max(-Math.PI * 0.36, Math.min(Math.PI * 0.36, state.pitch));
+            if (aimTotalDist > 18 && dom.touchAimHint) {
+              dom.touchAimHint.classList.add('hidden');
+            }
+          }
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const endAimTouch = (e) => {
+      if (aimTouchId === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === aimTouchId) {
+          const elapsedMs = performance.now() - aimStartTime;
+          aimTouchId = null;
+
+          // Quick tap (< 240ms and < 14px drag) shoots directly where tapped!
+          if (state.screen === 'playing' && elapsedMs < 240 && aimTotalDist < 14) {
+            if (dom.touchAimHint) dom.touchAimHint.classList.add('hidden');
+            if (state.walkthrough.active) {
+              sfx.playClick();
+              finishStationWalkthrough();
+            } else {
+              const rect = canvas.getBoundingClientRect();
+              const ndcX = ((t.clientX - rect.left) / rect.width) * 2 - 1;
+              const ndcY = -((t.clientY - rect.top) / rect.height) * 2 + 1;
+              fireWeapon(ndcX, ndcY);
+            }
+          }
+          break;
+        }
+      }
+    };
+    canvas.addEventListener('touchend', endAimTouch, { passive: false });
+    canvas.addEventListener('touchcancel', () => { aimTouchId = null; }, { passive: true });
+
+    // Detect touch dynamically on hybrid devices (e.g., iPad with keyboard or Windows touchscreen)
+    window.addEventListener('touchstart', enableTouchMode, { once: true, passive: true });
 
     /* =========================================================================
        11. UI EVENT WIRING
@@ -3732,6 +4237,9 @@
       sfx.playClick();
       state.screen = 'start';
       state.walkthrough.active = false;
+      resetJoystick();
+      dom.graphHud.classList.remove('graph-zoomed');
+      dom.btnGraphZoom.textContent = 'ZOOM';
       clearTargets(true);
       dom.hud.classList.remove('active');
       dom.pauseOverlay.classList.remove('active');
@@ -3745,6 +4253,32 @@
       state.screen = 'start';
       dom.endOverlay.classList.remove('active');
       dom.startOverlay.classList.add('active');
+    });
+
+    // Dedicated HUD Pause button (essential on smartphones & tablets without ESC key)
+    dom.btnHudPause.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sfx.playClick();
+      resetJoystick();
+      if (document.pointerLockElement) document.exitPointerLock();
+      pauseGame();
+    });
+
+    // Tappable Walkthrough Skip Banner
+    dom.walkthroughBanner.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.walkthrough.active) {
+        sfx.playClick();
+        finishStationWalkthrough();
+      }
+    });
+
+    // Mobile/Tablet Live Graph Zoom Toggle
+    dom.btnGraphZoom.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sfx.playClick();
+      const zoomed = dom.graphHud.classList.toggle('graph-zoomed');
+      dom.btnGraphZoom.textContent = zoomed ? 'CLOSE' : 'ZOOM';
     });
 
     [dom.btnHudMute, dom.btnStartMute, dom.btnPauseMute].forEach((btn) => {
@@ -3841,7 +4375,7 @@
             finishStationWalkthrough();
           }
         } else {
-          // NORMAL SHOOTING BOOTH MOVEMENT (WASD)
+          // NORMAL SHOOTING BOOTH MOVEMENT (WASD + VIRTUAL TOUCH JOYSTICK)
           const bayZ = -state.stationIndex * BAY_LENGTH;
           const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
           const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
@@ -3850,10 +4384,13 @@
           if (state.keys['KeyS'] || state.keys['ArrowDown']) move.sub(forward);
           if (state.keys['KeyD'] || state.keys['ArrowRight']) move.add(right);
           if (state.keys['KeyA'] || state.keys['ArrowLeft']) move.sub(right);
+          if (Math.abs(state.touchMove.y) > 0.08) move.addScaledVector(forward, state.touchMove.y);
+          if (Math.abs(state.touchMove.x) > 0.08) move.addScaledVector(right, state.touchMove.x);
 
-          if (move.lengthSq() > 0) {
+          if (move.lengthSq() > 0.001) {
             isWalkingNow = true;
-            move.normalize().multiplyScalar(5.4 * dt);
+            const speedScale = Math.min(1, move.length());
+            move.normalize().multiplyScalar(5.4 * speedScale * dt);
             camera.position.add(move);
             // Keep shooter realistically behind the wooden/steel booth bench inside current station
             camera.position.x = Math.max(-6.2, Math.min(6.2, camera.position.x));
