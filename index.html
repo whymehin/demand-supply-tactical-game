@@ -3648,8 +3648,8 @@
       hingePivot.add(cardFace);
 
       const hitBox = new THREE.Mesh(
-        new THREE.BoxGeometry(boardW + 0.28, boardH + 0.28, 0.5),
-        new THREE.MeshBasicMaterial({ visible: false })
+        new THREE.BoxGeometry(boardW + 0.34, boardH + 0.34, 0.55),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
       );
       hitBox.position.set(0, -boardH / 2 - 0.06, 0);
       hingePivot.add(hitBox);
@@ -4374,7 +4374,7 @@
        ========================================================================= */
     const raycaster = new THREE.Raycaster();
 
-    function fireWeapon(ndcX = 0, ndcY = 0, playerIdx = 0) {
+    function fireWeapon(ndcX = 0, ndcY = 0, playerIdx = 0, fallbackToCenter = false) {
       if (state.screen !== 'playing' || state.transitioning) return;
       const p = state.players[playerIdx];
       if (p.phase >= 3) return; // Already finished this case, waiting for opponent
@@ -4393,19 +4393,28 @@
       ch.classList.add('firing');
       setTimeout(() => ch.classList.remove('firing'), 85);
 
-      raycaster.layers.set(layer);
-      raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), cam);
-
+      // Ensure camera & target world matrices reflect latest yaw/pitch before raycasting
+      cam.updateMatrixWorld(true);
       const targetMeshes = [];
       activeTargets.forEach((t) => {
         if (t.owner === playerIdx) {
+          t.group.updateMatrixWorld(true);
           t.group.traverse((child) => {
             if (child.isMesh) targetMeshes.push(child);
           });
         }
       });
 
-      const hits = raycaster.intersectObjects(targetMeshes, false);
+      raycaster.layers.set(layer);
+      raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), cam);
+      let hits = raycaster.intersectObjects(targetMeshes, false);
+
+      // On mobile screen-tap: if user aimed crosshair at target and tapped elsewhere on screen, check center crosshair (0,0) too!
+      if (hits.length === 0 && fallbackToCenter && (ndcX !== 0 || ndcY !== 0)) {
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), cam);
+        hits = raycaster.intersectObjects(targetMeshes, false);
+      }
+
       if (hits.length === 0) {
         const farPoint = new THREE.Vector3();
         raycaster.ray.at(28, farPoint);
@@ -4908,7 +4917,8 @@
             tr.lastY = t.clientY;
             tr.totalDist += Math.hypot(dx, dy);
 
-            if (!state.walkthrough.active) {
+            // 8px drag deadzone prevents micro thumb wobble during a tap from nudging crosshair off target
+            if (!state.walkthrough.active && tr.totalDist > 8) {
               const touchSens = 0.0044 * state.sensitivity;
               const pl = state.players[pIdx];
               pl.yaw = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, pl.yaw - dx * touchSens));
@@ -4931,8 +4941,8 @@
             const elapsedMs = performance.now() - tr.startTime;
             aimTouches[pIdx] = null;
 
-            // Quick tap (< 250ms & < 16px drag) shoots directly at the tapped target!
-            if (state.screen === 'playing' && elapsedMs < 250 && tr.totalDist < 16) {
+            // Quick tap (< 380ms & < 26px movement): shoots directly at tapped target, or falls back to center crosshair!
+            if (state.screen === 'playing' && elapsedMs < 380 && tr.totalDist < 26) {
               if (dom.touchAimHint) dom.touchAimHint.classList.add('hidden');
               if (state.walkthrough.active) {
                 sfx.playClick();
@@ -4942,11 +4952,11 @@
                 const localX = pIdx === 0 ? (t.clientX - rect.left) : (t.clientX - rect.left - halfW);
                 const ndcX = (localX / halfW) * 2 - 1;
                 const ndcY = -((t.clientY - rect.top) / rect.height) * 2 + 1;
-                fireWeapon(ndcX, ndcY, pIdx);
+                fireWeapon(ndcX, ndcY, pIdx, true);
               } else {
                 const ndcX = ((t.clientX - rect.left) / rect.width) * 2 - 1;
                 const ndcY = -((t.clientY - rect.top) / rect.height) * 2 + 1;
-                fireWeapon(ndcX, ndcY, 0);
+                fireWeapon(ndcX, ndcY, 0, true);
               }
             }
           }
