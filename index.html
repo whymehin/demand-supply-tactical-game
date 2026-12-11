@@ -569,15 +569,15 @@
     /* Mode Cards */
     .mode-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
       margin-bottom: 22px;
     }
     .mode-card {
       background: var(--bg-card);
       border: 2px solid var(--border-subtle);
       border-radius: 12px;
-      padding: 16px 18px;
+      padding: 15px 16px;
       text-align: left;
       cursor: pointer;
       transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
@@ -592,13 +592,15 @@
     }
     .mode-card-title {
       font-family: var(--font-display);
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       color: var(--text-primary);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 5px;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
     }
     .mode-badge {
       font-family: var(--font-mono);
@@ -1021,10 +1023,10 @@
       .keybind-strip { display: none; }
     }
 
-    /* Smartphones (Portrait) */
-    @media (max-width: 680px) {
+    /* Smartphones (Portrait — Unobstructed Center Targets + One-Handed Bottom Dock) */
+    @media (max-width: 760px) and (orientation: portrait), (max-width: 600px) {
       .panel {
-        padding: 20px 18px;
+        padding: 18px 16px;
         border-radius: 14px;
       }
       .mode-grid, .filter-group {
@@ -1039,62 +1041,114 @@
       .btn-row { justify-content: stretch; }
       .btn-row .btn { flex: 1 1 100%; padding: 13px 16px; }
 
+      /* Compact Top Dock (~15% screen height so 2x2 targets sit 100% clear in center!) */
+      #hud {
+        padding: max(8px, env(safe-area-inset-top, 8px)) 10px 10px 10px;
+      }
       .hud-top-bar {
-        grid-template-columns: 1fr auto;
-        gap: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
       }
       .hud-stats {
         width: 100%;
         max-width: none;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
         gap: 6px;
       }
-      .stat-row { gap: 5px; }
-      .stat-chip { padding: 5px 8px; border-radius: 8px; }
-      .stat-label { font-size: 9px; }
-      .stat-value { font-size: 15px; }
-      .mini-btn { font-size: 10px; padding: 5px 7px; }
-
-      .graph-hud {
-        width: 186px;
-        padding: 7px 8px 8px;
-        border-radius: 12px;
+      .stat-row {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: nowrap;
       }
-      .graph-header { margin-bottom: 5px; }
-      .graph-title { display: none; }
-      .graph-status { font-size: 10px; }
-      #sd-graph-canvas { width: 168px; height: 144px; }
+      .stat-chip {
+        padding: 4px 7px;
+        border-radius: 7px;
+        min-width: 0;
+      }
+      .stat-label { font-size: 8px; }
+      .stat-value { font-size: 13px; margin-top: 0; }
+      .lives-bar { gap: 3px; margin-top: 3px; }
+      .life-pip { width: 10px; height: 6px; }
+      .hud-controls-mini { gap: 4px; flex-wrap: nowrap; }
+      .mini-btn { font-size: 9.5px; padding: 5px 7px; }
+      #hud-progress { display: none; }
+      #btn-hand-toggle { display: inline-block !important; }
 
       .scenario-banner {
-        padding: 10px 12px 11px;
+        order: 2;
+        width: 100%;
+        padding: 8px 11px 9px;
+        border-radius: 11px;
+        border-width: 1.5px;
+      }
+      .scenario-meta { gap: 5px; margin-bottom: 4px; }
+      .station-tag { display: none; }
+      .market-tag, .phase-tag {
+        font-size: 10px;
+        padding: 2px 7px;
+      }
+      #scenario-headline { font-size: 14.5px; line-height: 1.28; }
+      #scenario-subprompt { display: none; }
+
+      /* Dock Live S&D Graph cleanly in Bottom-Left (or Bottom-Right if Left-Handed) */
+      body.portrait-mode:not(.versus-mode) .graph-hud {
+        position: fixed;
+        bottom: max(14px, env(safe-area-inset-bottom, 14px));
+        left: max(12px, env(safe-area-inset-left, 12px));
+        right: auto;
+        top: auto;
+        width: 192px;
+        padding: 6px 8px 7px;
         border-radius: 12px;
+        z-index: 23;
       }
-      .scenario-meta { gap: 5px; margin-bottom: 6px; }
-      .station-tag, .market-tag, .phase-tag {
-        font-size: 10.5px;
-        padding: 2.5px 7px;
+      body.portrait-mode.left-handed:not(.versus-mode) .graph-hud {
+        left: auto;
+        right: max(12px, env(safe-area-inset-right, 12px));
       }
-      #scenario-headline { font-size: 15px; line-height: 1.3; }
-      #scenario-subprompt { font-size: 11.5px; margin-top: 4px; }
+      body.portrait-mode:not(.versus-mode) .graph-hud .graph-header { margin-bottom: 4px; }
+      body.portrait-mode:not(.versus-mode) .graph-hud .graph-title { display: none; }
+      body.portrait-mode:not(.versus-mode) .graph-hud .graph-status { font-size: 10px; }
+      body.portrait-mode:not(.versus-mode) #sd-graph-canvas { width: 174px; height: 148px; }
+      #btn-graph-zoom { display: inline-block; }
+
+      /* One-Handed Ergonomic Thumb Zone: Hide separate left joystick, keep thumb FIRE + direct tap-to-shoot! */
+      body.portrait-mode:not(.versus-mode) #touch-joystick { display: none !important; }
+      body.portrait-mode:not(.versus-mode) #touch-fire-btn {
+        width: 84px;
+        height: 84px;
+        right: max(18px, env(safe-area-inset-right, 18px));
+        left: auto;
+        bottom: max(28px, env(safe-area-inset-bottom, 28px));
+        font-size: 14px;
+      }
+      body.portrait-mode.left-handed:not(.versus-mode) #touch-fire-btn {
+        right: auto;
+        left: max(18px, env(safe-area-inset-left, 18px));
+      }
+      body.portrait-mode:not(.versus-mode) #touch-aim-hint {
+        bottom: max(176px, calc(env(safe-area-inset-bottom, 14px) + 166px));
+        font-size: 10px;
+      }
 
       #feedback-toast {
-        bottom: max(126px, calc(env(safe-area-inset-bottom, 16px) + 114px));
-        width: calc(100vw - 24px);
-        padding: 10px 13px;
+        bottom: max(178px, calc(env(safe-area-inset-bottom, 14px) + 168px));
+        width: calc(100vw - 20px);
+        padding: 9px 12px;
       }
       #toast-title { font-size: 11px; }
-      #toast-factor { font-size: 10.5px; }
-      #toast-body { font-size: 12.5px; }
+      #toast-factor { font-size: 10px; }
+      #toast-body { font-size: 12px; line-height: 1.35; }
 
       #walkthrough-banner {
-        bottom: max(188px, calc(env(safe-area-inset-bottom, 16px) + 174px));
+        bottom: max(248px, calc(env(safe-area-inset-bottom, 14px) + 236px));
         font-size: 11px;
         padding: 7px 14px;
       }
-
-      #touch-joystick { width: 98px; height: 98px; }
-      #touch-knob { width: 40px; height: 40px; }
-      #touch-fire-btn { width: 78px; height: 78px; font-size: 13px; }
-      #touch-aim-hint { font-size: 10px; bottom: max(16px, env(safe-area-inset-bottom, 16px)); }
     }
 
     /* Smartphones (Landscape — Short Height Optimization) */
@@ -1141,13 +1195,262 @@
       #touch-fire-btn { width: 72px; height: 72px; bottom: 14px; font-size: 12px; }
       #touch-aim-hint { display: none; }
     }
+
+    #btn-hand-toggle {
+      display: none;
+    }
+
+    /* =========================================================================
+       2-PLAYER SPLIT-SCREEN VERSUS MODE (LANDSCAPE)
+       ========================================================================= */
+    #vs-divider, #crosshair-p2, #hit-marker-p2, #vs-p2-hud, #graph-hud-p2, #vs-touch-controls, #vs-toast-p1, #vs-toast-p2 {
+      display: none;
+    }
+
+    body.versus-mode #vs-divider {
+      display: block;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #f59e0b 0%, rgba(226, 232, 240, 0.7) 50%, #f59e0b 100%);
+      z-index: 10;
+      pointer-events: none;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.8);
+    }
+    body.versus-mode #crosshair.active {
+      left: 25%;
+    }
+    body.versus-mode #hit-marker {
+      left: 25%;
+    }
+    body.versus-mode #crosshair-p2.active {
+      display: block;
+      position: fixed;
+      top: 50%;
+      left: 75%;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+      pointer-events: none;
+      width: 36px;
+      height: 36px;
+    }
+    body.versus-mode #hit-marker-p2 {
+      display: block;
+      position: fixed;
+      top: 50%;
+      left: 75%;
+      width: 28px;
+      height: 28px;
+      transform: translate(-50%, -50%) scale(0.75);
+      z-index: 21;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease-out, transform 0.14s ease-out;
+    }
+    body.versus-mode #hit-marker-p2.show-good,
+    body.versus-mode #hit-marker-p2.show-bad {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    body.versus-mode #hit-marker-p2.show-bad .hm-tick {
+      background: #ef4444;
+    }
+
+    /* Versus Shared Top Bar: P1 Wing | Shared Case Prompt | P2 Wing */
+    body.versus-mode .hud-top-bar {
+      display: grid;
+      grid-template-columns: 208px minmax(320px, 1fr) 208px;
+      gap: 12px;
+      align-items: start;
+    }
+    body.versus-mode .hud-stats {
+      width: 208px;
+    }
+    body.versus-mode #lives-chip { display: none !important; }
+    body.versus-mode #vs-p2-hud {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 208px;
+    }
+    body.versus-mode .scenario-banner {
+      grid-column: auto;
+      order: 0;
+      width: 100%;
+      max-width: 720px;
+      padding: 11px 18px 12px;
+      border-color: rgba(250, 204, 21, 0.65);
+    }
+    body.versus-mode #scenario-headline {
+      font-size: clamp(15px, 1.55vw, 21px);
+      line-height: 1.3;
+    }
+    body.versus-mode #scenario-subprompt {
+      display: none;
+    }
+
+    /* Dual Bottom-Corner Live S&D Graphs (Clear to BOTH players, zero target obstruction!) */
+    body.versus-mode #graph-hud {
+      position: fixed;
+      left: max(12px, env(safe-area-inset-left, 12px));
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      top: auto;
+      right: auto;
+      width: 242px;
+      padding: 8px 10px 10px;
+      border-color: rgba(56, 189, 248, 0.65);
+      z-index: 23;
+    }
+    body.versus-mode #graph-hud #sd-graph-canvas {
+      width: 218px;
+      height: 186px;
+    }
+    body.versus-mode #graph-hud-p2 {
+      display: block;
+      position: fixed;
+      right: max(12px, env(safe-area-inset-right, 12px));
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      width: 242px;
+      background: rgba(18, 23, 31, 0.95);
+      border: 2px solid rgba(251, 191, 36, 0.65);
+      backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 8px 10px 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      z-index: 23;
+    }
+    body.versus-mode #sd-graph-canvas-p2 {
+      width: 218px;
+      height: 186px;
+      display: block;
+      border-radius: 8px;
+      background: #0f141c;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+    }
+    body.versus-mode .keybind-strip { display: none; }
+    body.versus-mode #touch-controls { display: none !important; }
+
+    /* Per-Player Compact Feedback Pills in Split-Screen */
+    body.versus-mode #vs-toast-p1,
+    body.versus-mode #vs-toast-p2 {
+      display: block;
+      position: fixed;
+      top: 132px;
+      width: min(320px, 42vw);
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(18, 23, 31, 0.94);
+      border: 1.5px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 600;
+      color: #f8fafc;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 24;
+    }
+    body.versus-mode #vs-toast-p1 { left: 25%; transform: translateX(-50%) translateY(-6px); }
+    body.versus-mode #vs-toast-p2 { left: 75%; transform: translateX(-50%) translateY(-6px); }
+    body.versus-mode #vs-toast-p1.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    body.versus-mode #vs-toast-p2.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    body.versus-mode #vs-toast-p1.good, body.versus-mode #vs-toast-p2.good { border-color: #10b981; color: #6ee7b7; }
+    body.versus-mode #vs-toast-p1.bad, body.versus-mode #vs-toast-p2.bad { border-color: #ef4444; color: #fca5a5; }
+
+    /* Dual Touch Fire Triggers for 2P Split-Screen on Tablets & Landscape Phones */
+    body.versus-mode.touch-active #hud.active ~ #vs-touch-controls {
+      display: block;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 24;
+    }
+    .vs-fire-btn {
+      position: absolute;
+      bottom: max(18px, env(safe-area-inset-bottom, 18px));
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      pointer-events: auto;
+      touch-action: none;
+      border: 2.5px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+    }
+    #vs-fire-p1 {
+      left: calc(50% - 90px);
+      background: radial-gradient(circle at 35% 30%, #38bdf8, #0284c7);
+      color: #031525;
+    }
+    #vs-fire-p2 {
+      left: calc(50% + 18px);
+      background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706);
+      color: #161209;
+    }
+    .vs-fire-btn:active { transform: scale(0.91); }
+
+    @media (max-height: 560px) {
+      body.versus-mode .hud-top-bar {
+        grid-template-columns: 158px 1fr 158px;
+        gap: 8px;
+      }
+      body.versus-mode .hud-stats, body.versus-mode #vs-p2-hud { width: 158px; }
+      body.versus-mode #graph-hud, body.versus-mode #graph-hud-p2 { width: 162px; padding: 5px 6px 6px; }
+      body.versus-mode #graph-hud #sd-graph-canvas,
+      body.versus-mode #sd-graph-canvas-p2 { width: 146px; height: 124px; }
+      body.versus-mode .graph-title { display: none; }
+      body.versus-mode .graph-status { font-size: 9.5px; }
+      body.versus-mode #scenario-headline { font-size: 13px; }
+      body.versus-mode #vs-toast-p1, body.versus-mode #vs-toast-p2 { top: 96px; font-size: 11px; padding: 5px 8px; }
+      .vs-fire-btn { width: 60px; height: 60px; font-size: 11px; }
+      #vs-fire-p1 { left: calc(50% - 72px); }
+      #vs-fire-p2 { left: calc(50% + 12px); }
+    }
+
+    /* Rotate-to-Landscape Guard Overlay for 2P Split-Screen */
+    #rotate-overlay {
+      z-index: 40;
+    }
+
+    /* Versus Winner Summary Banner */
+    .vs-winner-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .vs-winner-banner.active { display: block; }
+    .vs-score-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .vs-player-card {
+      background: rgba(15, 20, 27, 0.85);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .vs-player-card.p1 { border-color: rgba(56, 189, 248, 0.6); }
+    .vs-player-card.p2 { border-color: rgba(251, 191, 36, 0.6); }
   </style>
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
   <div id="screen-flash"></div>
+  <div id="vs-divider"></div>
 
-  <!-- Center Tactical Crosshair & Hit Marker -->
+  <!-- Center Tactical Crosshairs & Hit Markers (P1 / Solo + P2 Split-Screen) -->
   <div id="crosshair">
     <div class="ch-line ch-top"></div>
     <div class="ch-line ch-bottom"></div>
@@ -1162,17 +1465,31 @@
     <div class="hm-tick hm-br"></div>
   </div>
 
+  <div id="crosshair-p2">
+    <div class="ch-line ch-top"></div>
+    <div class="ch-line ch-bottom"></div>
+    <div class="ch-line ch-left"></div>
+    <div class="ch-line ch-right"></div>
+    <div class="ch-dot" style="background:#38bdf8;"></div>
+  </div>
+  <div id="hit-marker-p2">
+    <div class="hm-tick hm-tl"></div>
+    <div class="hm-tick hm-tr"></div>
+    <div class="hm-tick hm-bl"></div>
+    <div class="hm-tick hm-br"></div>
+  </div>
+
   <!-- Active Gameplay HUD -->
   <div id="hud">
     <div class="hud-top-bar">
       <div class="hud-stats">
         <div class="stat-row">
           <div class="stat-chip">
-            <span class="stat-label">Score</span>
+            <span class="stat-label" id="p1-score-lbl">Score</span>
             <span id="hud-score" class="stat-value accent-cyan">0</span>
           </div>
           <div class="stat-chip">
-            <span class="stat-label">Streak</span>
+            <span class="stat-label" id="p1-streak-lbl">Streak</span>
             <span id="hud-streak" class="stat-value accent-amber">0x</span>
           </div>
           <div class="stat-chip" id="timer-chip">
@@ -1191,6 +1508,7 @@
         <div class="hud-controls-mini">
           <button id="btn-hud-pause" class="mini-btn" type="button">PAUSE</button>
           <button id="btn-hud-mute" class="mini-btn" type="button">SFX: ON</button>
+          <button id="btn-hand-toggle" class="mini-btn" type="button">HAND: R</button>
           <span id="hud-progress" class="mini-btn" style="cursor:default;">CASE 1/30</span>
         </div>
       </div>
@@ -1205,15 +1523,45 @@
         <div id="scenario-subprompt">Aim downrange at the target stand showing the correct curve shift and fire.</div>
       </div>
 
+      <!-- Player 2 Telemetry Wing (Visible in 2P Split-Screen Mode) -->
+      <div id="vs-p2-hud">
+        <div class="stat-row">
+          <div class="stat-chip">
+            <span class="stat-label" style="color:#fbbf24;">P2 Score</span>
+            <span id="hud-score-p2" class="stat-value accent-amber">0</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">P2 Streak</span>
+            <span id="hud-streak-p2" class="stat-value accent-emerald">0x</span>
+          </div>
+        </div>
+        <div class="hud-controls-mini" style="justify-content:flex-end;">
+          <span id="hud-phase-p1" class="mini-btn" style="cursor:default; color:#38bdf8;">P1: SHIFT</span>
+          <span id="hud-phase-p2" class="mini-btn" style="cursor:default; color:#fbbf24;">P2: SHIFT</span>
+        </div>
+      </div>
+
       <div class="graph-hud" id="graph-hud">
         <div class="graph-header">
-          <span class="graph-title">Live Supply &amp; Demand</span>
+          <span class="graph-title" id="graph-title-p1">Live Supply &amp; Demand</span>
           <span id="graph-status" class="graph-status">E₁ INITIAL</span>
           <button id="btn-graph-zoom" type="button">ZOOM</button>
         </div>
         <canvas id="sd-graph-canvas" width="740" height="632"></canvas>
       </div>
     </div>
+
+    <!-- Player 2 Independent Live S&D Graph (Visible in 2P Split-Screen Mode) -->
+    <div id="graph-hud-p2">
+      <div class="graph-header">
+        <span class="graph-title" style="color:#fde68a;">P2 Live S&amp;D</span>
+        <span id="graph-status-p2" class="graph-status" style="color:#fbbf24;">E₁ INITIAL</span>
+      </div>
+      <canvas id="sd-graph-canvas-p2" width="740" height="632"></canvas>
+    </div>
+
+    <div id="vs-toast-p1"></div>
+    <div id="vs-toast-p2"></div>
 
     <div id="walkthrough-banner">
       ADVANCING TO NEXT STATION... PRESS <kbd>SPACE</kbd> TO SKIP
@@ -1232,25 +1580,46 @@
     </div>
   </div>
 
-  <!-- Touchscreen Controls Overlay (Smartphones & Tablets) -->
+  <!-- Solo Touchscreen Controls Overlay (Smartphones & Tablets) -->
   <div id="touch-controls">
     <div id="touch-joystick" aria-label="Move Joystick">
       <div id="touch-knob"></div>
     </div>
-    <div id="touch-aim-hint">DRAG SCREEN TO AIM · TAP TARGET OR FIRE</div>
+    <div id="touch-aim-hint">TAP ANY TARGET DIRECTLY · OR DRAG &amp; FIRE</div>
     <button id="touch-fire-btn" type="button" aria-label="Fire Weapon">FIRE</button>
+  </div>
+
+  <!-- 2P Split-Screen Touchscreen Triggers -->
+  <div id="vs-touch-controls">
+    <button id="vs-fire-p1" class="vs-fire-btn" type="button">P1<br>FIRE</button>
+    <button id="vs-fire-p2" class="vs-fire-btn" type="button">P2<br>FIRE</button>
+  </div>
+
+  <!-- Rotate Device Guard (When launching 2P Split-Screen in Portrait) -->
+  <div id="rotate-overlay" class="overlay">
+    <div class="panel panel-compact">
+      <div class="brand-eyebrow">2P Split-Screen Mode</div>
+      <h1 style="font-size:26px; margin-bottom:8px;">Rotate to Landscape</h1>
+      <p class="subtitle" style="margin-bottom:20px;">
+        Turn your phone or tablet horizontally so Player 1 (Left) and Player 2 (Right) each get a clear split-screen range and live S&amp;D graph.
+      </p>
+      <div class="btn-row center" style="flex-direction:column; gap:10px;">
+        <button id="btn-rotate-continue" class="btn btn-primary" style="width:100%;" type="button">Play Anyway</button>
+        <button id="btn-rotate-back" class="btn btn-secondary" style="width:100%;" type="button">Back to Menu</button>
+      </div>
+    </div>
   </div>
 
   <!-- Start Menu Overlay -->
   <div id="start-overlay" class="overlay active">
-    <div class="panel">
+    <div class="panel" style="max-width:920px;">
       <div class="brand-eyebrow">Indoor Tactical Range · Economics Simulator</div>
       <h1>EQUILIBRIUM // Market Shift Range</h1>
       <p class="subtitle">
-        Step up to the firing booth, analyze each real-world market headline, shoot the cardstock target showing the correct <strong>Demand or Supply shift</strong>, inspect the enlarged live S&amp;D graph, and shoot the resulting <strong>Equilibrium Price (P) and Quantity (Q)</strong> before advancing downrange to the next station.
+        Analyze each real-world market headline, shoot the cardstock target showing the correct <strong>Demand or Supply shift</strong>, inspect the live S&amp;D graph, and shoot the resulting <strong>Equilibrium Price (P) and Quantity (Q)</strong>. Optimized for desktop, one-handed portrait phones, and 2-player landscape split-screen battles!
       </p>
 
-      <span class="section-label">1. Select Training Mode</span>
+      <span class="section-label">1. Select Game Mode</span>
       <div class="mode-grid">
         <button id="mode-arcade" class="mode-card selected" type="button">
           <div class="mode-card-title">
@@ -1258,16 +1627,25 @@
             <span class="mode-badge">90s · 3 PLATES</span>
           </div>
           <div class="mode-card-desc">
-            Timed high-score course with moving rail carriers, streak multipliers (+3s time bonus on 3+ streaks), and skippable station walkthroughs.
+            Timed solo high-score run with moving rail carriers, streak multipliers (+3s bonus), and skippable walkthroughs.
           </div>
         </button>
         <button id="mode-study" class="mode-card" type="button">
           <div class="mode-card-title">
-            Study &amp; Walkthrough Mode
-            <span class="mode-badge">UNTIMED · UNLIMITED</span>
+            Study &amp; Walkthrough
+            <span class="mode-badge">UNTIMED · SOLO</span>
           </div>
           <div class="mode-card-desc">
-            No timer, unlimited attempts, stationary range targets, and full multi-bay walkthrough transitions to absorb every explanation.
+            No timer, unlimited attempts, stationary targets, and full multi-bay walkthroughs to review every explanation.
+          </div>
+        </button>
+        <button id="mode-versus" class="mode-card" type="button">
+          <div class="mode-card-title">
+            2P Split-Screen VS
+            <span class="mode-badge">LANDSCAPE · 90s</span>
+          </div>
+          <div class="mode-card-desc">
+            Head-to-head split-screen competition! Shared case prompt, dual live S&amp;D graphs, +50 first-clear speed bonuses.
           </div>
         </button>
       </div>
@@ -1280,7 +1658,7 @@
       </div>
 
       <div class="controls-summary">
-        <div><kbd>WASD</kbd> Move &nbsp; <kbd>Mouse</kbd> Aim &nbsp; <kbd>Left Click</kbd> Fire &nbsp; <kbd>Space</kbd> Skip Walkthrough &nbsp; <kbd>ESC</kbd> Pause</div>
+        <div id="controls-summary-text"><kbd>WASD</kbd> Move &nbsp; <kbd>Mouse</kbd> Aim &nbsp; <kbd>Left Click</kbd> Fire &nbsp; <kbd>Space</kbd> Skip Walk &nbsp; <kbd>ESC</kbd> Pause</div>
         <div id="high-score-display" style="font-family:var(--font-mono); color:#fbbf24; font-weight:800;">BEST ARCADE: 0</div>
       </div>
 
@@ -1296,10 +1674,10 @@
     <div class="panel panel-compact">
       <div class="brand-eyebrow">Range Cold · Cease Fire</div>
       <h1 style="font-size:30px; margin-bottom:6px;">Simulation Paused</h1>
-      <p class="subtitle" style="margin-bottom:18px;">Click Resume to re-engage Pointer Lock and return to the firing line.</p>
+      <p class="subtitle" style="margin-bottom:18px;">Click Resume to return to the firing line.</p>
 
       <div class="setting-row">
-        <span>Mouse Sensitivity</span>
+        <span>Aim Sensitivity</span>
         <input id="sensitivity-slider" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
         <span id="sensitivity-val" style="font-family:var(--font-mono); width:34px; text-align:right;">1.0</span>
       </div>
@@ -1320,7 +1698,24 @@
       <h1 id="end-title" style="font-size:32px;">Performance Analytics</h1>
       <p id="end-subtitle" class="subtitle" style="margin-bottom:14px;">Review your accuracy and any missed scenarios below.</p>
 
-      <div class="analytics-metrics">
+      <!-- Head-to-Head Winner Banner (2P Split-Screen Mode Only) -->
+      <div id="vs-winner-banner" class="vs-winner-banner">
+        <div id="vs-winner-title" style="font-family:var(--font-display); font-size:26px; font-weight:700; color:#fde047;">PLAYER 1 WINS!</div>
+        <div class="vs-score-compare">
+          <div class="vs-player-card p1">
+            <div style="font-family:var(--font-mono); font-size:12px; color:#38bdf8; font-weight:800;">PLAYER 1 (LEFT)</div>
+            <div id="vs-p1-final" style="font-family:var(--font-mono); font-size:26px; font-weight:800; color:#ffffff; margin:4px 0;">0 PTS</div>
+            <div id="vs-p1-meta" style="font-size:12px; color:#cbd5e1;">Accuracy: 0% · Cleared: 0 · Streak: 0x</div>
+          </div>
+          <div class="vs-player-card p2">
+            <div style="font-family:var(--font-mono); font-size:12px; color:#fbbf24; font-weight:800;">PLAYER 2 (RIGHT)</div>
+            <div id="vs-p2-final" style="font-family:var(--font-mono); font-size:26px; font-weight:800; color:#ffffff; margin:4px 0;">0 PTS</div>
+            <div id="vs-p2-meta" style="font-size:12px; color:#cbd5e1;">Accuracy: 0% · Cleared: 0 · Streak: 0x</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="analytics-metrics" id="solo-metrics">
         <div class="metric-box">
           <div class="lbl">Final Score</div>
           <div id="end-score" class="val" style="color:#38bdf8;">0</div>
@@ -1920,14 +2315,14 @@
        3. ENLARGED LIVE 2D SUPPLY & DEMAND GRAPH HUD (740x632 2X RETINA)
        ========================================================================= */
     class LiveSDGraph {
-      constructor(canvas) {
+      constructor(canvas, statusElId = 'graph-status') {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
         this.shiftCode = null;
         this.animProgress = 0;
         this.revealEq = false;
         this.eqAnim = 0;
-        this.statusEl = document.getElementById('graph-status');
+        this.statusEl = document.getElementById(statusElId);
       }
 
       reset() {
@@ -2236,10 +2631,24 @@
     const EYE_HEIGHT = 1.72;
     const BAY_LENGTH = 30.0; // 30m modular station bay with 10m, 15m, 20m markers + vignette corridor
 
+    function setObjectLayerRecursive(obj, layer) {
+      obj.layers.set(layer);
+      obj.traverse((child) => child.layers.set(layer));
+    }
+
     const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.08, 130);
     camera.rotation.order = 'YXZ';
     camera.position.set(0, EYE_HEIGHT, 1.85);
+    camera.layers.enable(0);
+    camera.layers.enable(1);
     scene.add(camera);
+
+    const camera2 = new THREE.PerspectiveCamera(66, (window.innerWidth / 2) / window.innerHeight, 0.08, 130);
+    camera2.rotation.order = 'YXZ';
+    camera2.position.set(0, EYE_HEIGHT, 1.85);
+    camera2.layers.enable(0);
+    camera2.layers.enable(2);
+    scene.add(camera2);
 
     // Grounded Natural Daylight / Commercial Indoor Range Lighting
     const hemiLight = new THREE.HemisphereLight(0xf8f5ee, 0x464a50, 0.92);
@@ -2883,9 +3292,8 @@
     initFacilityBays();
 
     /* =========================================================================
-       6. REALISTIC TACTICAL CARBINE / PISTOL VIEW-MODEL & BALLISTICS
+       6. REALISTIC TACTICAL CARBINE / PISTOL VIEW-MODELS (P1 + P2) & BALLISTICS
        ========================================================================= */
-    const weaponGroup = new THREE.Group();
     const gunMetalMat = new THREE.MeshStandardMaterial({ color: 0x20242a, roughness: 0.34, metalness: 0.78 });
     const polymerMat = new THREE.MeshStandardMaterial({ color: 0x2b2f2d, roughness: 0.78, metalness: 0.12 });
     const chamberSteelMat = new THREE.MeshStandardMaterial({ color: 0xa2aab2, roughness: 0.25, metalness: 0.88 });
@@ -2893,87 +3301,91 @@
     const tritiumGreenMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
     const frontDotMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
 
-    // Lower Polymer Frame & Handguard
-    const lowerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.075, 0.54), polymerMat);
-    lowerFrame.position.set(0, -0.025, -0.04);
-    weaponGroup.add(lowerFrame);
-
-    // Angled Pistol Grip
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.19, 0.105), polymerMat);
-    grip.position.set(0, -0.12, 0.14);
-    grip.rotation.x = 0.28;
-    weaponGroup.add(grip);
-
-    // Brushed Steel Chamber Block
-    const chamberBlock = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.064, 0.14), chamberSteelMat);
-    chamberBlock.position.set(0.004, 0.036, -0.02);
-    weaponGroup.add(chamberBlock);
-
-    // Reciprocating Gunmetal Upper Slide / Bolt Carrier
-    const slideGroup = new THREE.Group();
-    const slideMain = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.078, 0.52), gunMetalMat);
-    slideMain.position.set(0, 0.04, -0.03);
-    slideGroup.add(slideMain);
-
-    // Rear Iron Sight Notch + Two Green Tritium Dots
-    const rearSightL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.028, 0.024), gunMetalMat);
-    rearSightL.position.set(-0.024, 0.092, 0.19);
-    slideGroup.add(rearSightL);
-    const rearSightR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.028, 0.024), gunMetalMat);
-    rearSightR.position.set(0.024, 0.092, 0.19);
-    slideGroup.add(rearSightR);
-
-    [-0.024, 0.024].forEach((sx) => {
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 8), tritiumGreenMat);
-      dot.position.set(sx, 0.094, 0.203);
-      slideGroup.add(dot);
-    });
-
-    // Front Blade Iron Sight
-    const frontBlade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.032, 0.028), gunMetalMat);
-    frontBlade.position.set(0, 0.094, -0.26);
-    slideGroup.add(frontBlade);
-    const frontDot = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 8), frontDotMat);
-    frontDot.position.set(0, 0.098, -0.246);
-    slideGroup.add(frontDot);
-
-    weaponGroup.add(slideGroup);
-
-    // Steel Barrel & Tactical Suppressor / Compensator
-    const barrelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.26, 14), chamberSteelMat);
-    barrelMesh.rotation.x = Math.PI / 2;
-    barrelMesh.position.set(0, 0.036, -0.36);
-    weaponGroup.add(barrelMesh);
-
-    const suppressor = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.22, 16), suppressorMat);
-    suppressor.rotation.x = Math.PI / 2;
-    suppressor.position.set(0, 0.036, -0.52);
-    weaponGroup.add(suppressor);
-
-    const muzzlePoint = new THREE.Object3D();
-    muzzlePoint.position.set(0, 0.036, -0.64);
-    weaponGroup.add(muzzlePoint);
-
-    const ejectionPort = new THREE.Object3D();
-    ejectionPort.position.set(0.055, 0.048, -0.02);
-    weaponGroup.add(ejectionPort);
-
-    // Brief Warm Muzzle Flash
-    const muzzleFlash = new THREE.Mesh(
-      new THREE.ConeGeometry(0.065, 0.18, 7),
-      new THREE.MeshBasicMaterial({ color: 0xffcf70, transparent: true, opacity: 0 })
-    );
-    muzzleFlash.rotation.x = -Math.PI / 2;
-    muzzleFlash.position.copy(muzzlePoint.position);
-    weaponGroup.add(muzzleFlash);
-
-    const muzzleLight = new THREE.PointLight(0xffb84d, 0, 7);
-    muzzleLight.position.copy(muzzlePoint.position);
-    weaponGroup.add(muzzleLight);
-
     const weaponBasePos = new THREE.Vector3(0.27, -0.25, -0.5);
-    weaponGroup.position.copy(weaponBasePos);
-    camera.add(weaponGroup);
+
+    function createWeaponRig(layer) {
+      const group = new THREE.Group();
+
+      const lowerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.075, 0.54), polymerMat);
+      lowerFrame.position.set(0, -0.025, -0.04);
+      group.add(lowerFrame);
+
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.19, 0.105), polymerMat);
+      grip.position.set(0, -0.12, 0.14);
+      grip.rotation.x = 0.28;
+      group.add(grip);
+
+      const chamberBlock = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.064, 0.14), chamberSteelMat);
+      chamberBlock.position.set(0.004, 0.036, -0.02);
+      group.add(chamberBlock);
+
+      const slideGroup = new THREE.Group();
+      const slideMain = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.078, 0.52), gunMetalMat);
+      slideMain.position.set(0, 0.04, -0.03);
+      slideGroup.add(slideMain);
+
+      const rearSightL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.028, 0.024), gunMetalMat);
+      rearSightL.position.set(-0.024, 0.092, 0.19);
+      slideGroup.add(rearSightL);
+      const rearSightR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.028, 0.024), gunMetalMat);
+      rearSightR.position.set(0.024, 0.092, 0.19);
+      slideGroup.add(rearSightR);
+
+      [-0.024, 0.024].forEach((sx) => {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 8), tritiumGreenMat);
+        dot.position.set(sx, 0.094, 0.203);
+        slideGroup.add(dot);
+      });
+
+      const frontBlade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.032, 0.028), gunMetalMat);
+      frontBlade.position.set(0, 0.094, -0.26);
+      slideGroup.add(frontBlade);
+      const frontDot = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 8), frontDotMat);
+      frontDot.position.set(0, 0.098, -0.246);
+      slideGroup.add(frontDot);
+
+      group.add(slideGroup);
+
+      const barrelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.26, 14), chamberSteelMat);
+      barrelMesh.rotation.x = Math.PI / 2;
+      barrelMesh.position.set(0, 0.036, -0.36);
+      group.add(barrelMesh);
+
+      const suppressor = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.22, 16), suppressorMat);
+      suppressor.rotation.x = Math.PI / 2;
+      suppressor.position.set(0, 0.036, -0.52);
+      group.add(suppressor);
+
+      const muzzlePoint = new THREE.Object3D();
+      muzzlePoint.position.set(0, 0.036, -0.64);
+      group.add(muzzlePoint);
+
+      const ejectionPort = new THREE.Object3D();
+      ejectionPort.position.set(0.055, 0.048, -0.02);
+      group.add(ejectionPort);
+
+      const muzzleFlash = new THREE.Mesh(
+        new THREE.ConeGeometry(0.065, 0.18, 7),
+        new THREE.MeshBasicMaterial({ color: 0xffcf70, transparent: true, opacity: 0 })
+      );
+      muzzleFlash.rotation.x = -Math.PI / 2;
+      muzzleFlash.position.copy(muzzlePoint.position);
+      group.add(muzzleFlash);
+
+      const muzzleLight = new THREE.PointLight(0xffb84d, 0, 7);
+      muzzleLight.position.copy(muzzlePoint.position);
+      group.add(muzzleLight);
+
+      group.position.copy(weaponBasePos);
+      setObjectLayerRecursive(group, layer);
+      return { group, slideGroup, muzzlePoint, ejectionPort, muzzleFlash, muzzleLight, recoil: 0 };
+    }
+
+    const weaponRig1 = createWeaponRig(1);
+    camera.add(weaponRig1.group);
+
+    const weaponRig2 = createWeaponRig(2);
+    camera2.add(weaponRig2.group);
 
     // Ballistic Tracers, Ejected Brass Casings, Gunsmoke & Paper Confetti / Sparks
     const activeTracers = [];
@@ -2981,9 +3393,13 @@
     const activeSmoke = [];
     const activeCasings = [];
 
-    function spawnBallisticTracer(hitPoint) {
+    function spawnBallisticTracer(hitPoint, playerIdx = 0) {
+      const rig = playerIdx === 1 ? weaponRig2 : weaponRig1;
+      const cam = playerIdx === 1 ? camera2 : camera;
+      const layer = playerIdx === 1 ? 2 : 1;
+
       const start = new THREE.Vector3();
-      muzzlePoint.getWorldPosition(start);
+      rig.muzzlePoint.getWorldPosition(start);
 
       const dir = new THREE.Vector3().subVectors(hitPoint, start);
       const dist = dir.length();
@@ -2995,15 +3411,16 @@
       const mesh = new THREE.Mesh(geom, mat);
       mesh.position.copy(start);
       mesh.lookAt(hitPoint);
+      mesh.layers.set(layer);
       scene.add(mesh);
       activeTracers.push({ mesh, life: 0.065, maxLife: 0.065 });
 
-      // Subtle muzzle gunsmoke puff
       const smokeMesh = new THREE.Mesh(
         new THREE.SphereGeometry(0.055, 8, 8),
         new THREE.MeshBasicMaterial({ color: 0xd1d5db, transparent: true, opacity: 0.28 })
       );
       smokeMesh.position.copy(start);
+      smokeMesh.layers.set(layer);
       scene.add(smokeMesh);
       activeSmoke.push({
         mesh: smokeMesh,
@@ -3012,13 +3429,13 @@
         maxLife: 0.42
       });
 
-      // Eject spinning brass shell casing
       const ejPos = new THREE.Vector3();
-      ejectionPort.getWorldPosition(ejPos);
+      rig.ejectionPort.getWorldPosition(ejPos);
       const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.032, 8), sharedMats.brass);
       casing.position.copy(ejPos);
-      const rightDir = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-      const upDir = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      casing.layers.set(layer);
+      const rightDir = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+      const upDir = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
       const vel = rightDir.multiplyScalar(2.1 + Math.random() * 0.7).add(upDir.multiplyScalar(1.8 + Math.random() * 0.6));
       scene.add(casing);
       activeCasings.push({
@@ -3029,9 +3446,8 @@
       });
     }
 
-    function spawnTargetImpactFX(hitPoint, isCorrect) {
-      // Paper confetti shreds + realistic metallic steel sparks
-      const count = isCorrect ? 30 : 14;
+    function spawnTargetImpactFX(hitPoint, isCorrect, layer = 1) {
+      const count = isCorrect ? 28 : 12;
       const paperGeom = new THREE.PlaneGeometry(0.09, 0.065);
       const sparkGeom = new THREE.BoxGeometry(0.03, 0.03, 0.11);
 
@@ -3048,6 +3464,7 @@
         });
         const mesh = new THREE.Mesh(isSpark ? sparkGeom : paperGeom, mat);
         mesh.position.copy(hitPoint);
+        mesh.layers.set(layer);
 
         const speed = isSpark ? (5.5 + Math.random() * 7.5) : (2.2 + Math.random() * 4.8);
         const theta = Math.random() * Math.PI * 2;
@@ -3146,64 +3563,77 @@
     let activeTargets = [];
     let retiringTargets = []; // Targets folding up after hit before removal
 
-    function clearTargets(immediate = false) {
-      if (immediate) {
-        activeTargets.forEach((t) => scene.remove(t.group));
-        retiringTargets.forEach((t) => scene.remove(t.group));
-        retiringTargets = [];
+    function clearTargets(immediate = false, ownerFilter = null) {
+      if (ownerFilter === null) {
+        if (immediate) {
+          activeTargets.forEach((t) => scene.remove(t.group));
+          retiringTargets.forEach((t) => scene.remove(t.group));
+          retiringTargets = [];
+        } else {
+          activeTargets.forEach((t) => {
+            t.retireProgress = 0;
+            retiringTargets.push(t);
+          });
+        }
+        activeTargets = [];
       } else {
+        const keep = [];
         activeTargets.forEach((t) => {
-          t.retireProgress = 0;
-          retiringTargets.push(t);
+          if (t.owner === ownerFilter) {
+            if (immediate) {
+              scene.remove(t.group);
+            } else {
+              t.retireProgress = 0;
+              retiringTargets.push(t);
+            }
+          } else {
+            keep.push(t);
+          }
         });
+        activeTargets = keep;
       }
-      activeTargets = [];
     }
 
-    function createTargetStand({ id, payload, position, laneTag, mainText, titleText, subText, headerBg, accentInk, isPhase2 = false }) {
+    function createTargetStand({ id, payload, position, laneTag, mainText, titleText, subText, headerBg, accentInk, isPhase2 = false, owner = 0, compactPortrait = false, hideOverheadRail = false }) {
       const group = new THREE.Group();
       group.position.copy(position);
 
-      const boardW = isPhase2 ? 3.45 : 2.82;
-      const boardH = isPhase2 ? 2.28 : 2.02;
+      const boardW = compactPortrait ? (isPhase2 ? 2.8 : 2.62) : (isPhase2 ? 3.45 : 2.82);
+      const boardH = compactPortrait ? (isPhase2 ? 1.98 : 1.84) : (isPhase2 ? 2.28 : 2.02);
 
-      // Overhead Motorized Rail Trolley Carriage (connects up to rail at y = 5.75)
-      const railOffsetY = 5.75 - position.y;
-      const trolley = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.56), sharedMats.darkSteel);
-      trolley.position.set(0, railOffsetY, 0);
-      group.add(trolley);
+      const clampY = boardH / 2 + 0.12;
+      if (!hideOverheadRail) {
+        const railOffsetY = 5.75 - position.y;
+        const trolley = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.56), sharedMats.darkSteel);
+        trolley.position.set(0, railOffsetY, 0);
+        group.add(trolley);
 
-      // Vertical Steel Support Strut from Trolley down to Clamping Crossbar
-      const clampY = boardH / 2 + 0.14;
-      const strutLen = Math.max(0.4, railOffsetY - clampY);
-      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, strutLen, 10), sharedMats.brushedSteel);
-      strut.position.set(0, clampY + strutLen / 2, 0);
-      group.add(strut);
+        const strutLen = Math.max(0.35, railOffsetY - clampY);
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, strutLen, 10), sharedMats.brushedSteel);
+        strut.position.set(0, clampY + strutLen / 2, 0);
+        group.add(strut);
+      }
 
-      // Clamping Crossbar + Range Status Indicator Lamp
-      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(boardW * 0.84, 0.14, 0.16), sharedMats.darkSteel);
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(boardW * 0.84, 0.13, 0.15), sharedMats.darkSteel);
       crossbar.position.set(0, clampY, 0);
       group.add(crossbar);
 
       const statusLampMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
       const statusLamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.18), statusLampMat);
-      statusLamp.position.set(0, clampY + 0.11, 0.02);
+      statusLamp.position.set(0, clampY + 0.1, 0.02);
       group.add(statusLamp);
 
-      // Hinge Pivot at the Clamping Bar (allows physical snap-down, hit kickback & flip-up!)
       const hingePivot = new THREE.Group();
       hingePivot.position.set(0, clampY - 0.04, 0);
-      hingePivot.rotation.x = -1.25; // Starts folded up, snaps down crisply on spawn!
+      hingePivot.rotation.x = -1.25;
       group.add(hingePivot);
 
-      // Metallic Clips
       [-boardW * 0.34, boardW * 0.34].forEach((cx) => {
         const clip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.1), sharedMats.brushedSteel);
         clip.position.set(cx, -0.05, 0);
         hingePivot.add(clip);
       });
 
-      // Wooden Backing Lath + Crisp Cardstock Target Board
       const backing = new THREE.Mesh(new THREE.BoxGeometry(boardW, boardH, 0.045), sharedMats.crateWood);
       backing.position.set(0, -boardH / 2 - 0.06, -0.025);
       backing.castShadow = true;
@@ -3217,7 +3647,6 @@
       cardFace.position.set(0, -boardH / 2 - 0.06, 0.005);
       hingePivot.add(cardFace);
 
-      // Generous Invisible Hit-Box on the Cardstock Board
       const hitBox = new THREE.Mesh(
         new THREE.BoxGeometry(boardW + 0.28, boardH + 0.28, 0.5),
         new THREE.MeshBasicMaterial({ visible: false })
@@ -3225,14 +3654,19 @@
       hitBox.position.set(0, -boardH / 2 - 0.06, 0);
       hingePivot.add(hitBox);
 
+      const layer = owner === 1 ? 2 : 1;
       group.traverse((obj) => {
         obj.userData.targetId = id;
+        obj.layers.set(layer);
       });
+      group.layers.set(layer);
 
       scene.add(group);
 
       const targetObj = {
         id,
+        owner,
+        layer,
         payload,
         group,
         hingePivot,
@@ -3264,54 +3698,64 @@
       holeGroup.add(hole);
       holeGroup.add(ring);
       holeGroup.position.set(localPt.x, localPt.y, 0.014);
-      holeGroup.traverse((obj) => {
-      obj.userData.targetId = targetObj.id;
-      });
+      setObjectLayerRecursive(holeGroup, targetObj.layer || 1);
       targetObj.hingePivot.add(holeGroup);
     }
 
     /* =========================================================================
-       8. GAME STATE, SMART TARGET FRAMING & MULTI-BAY WALKTHROUGH ENGINE
+       8. GAME STATE, PORTRAIT 2x2 RACK, 2P SPLIT-SCREEN & MULTI-BAY WALKTHROUGH
        ========================================================================= */
+    function createPlayerState() {
+      return {
+        phase: 1,            // 1 (shift) | 2 (equilibrium) | 3 (done this case, waiting for opponent)
+        score: 0,
+        streak: 0,
+        bestStreak: 0,
+        shotsFired: 0,
+        shotsHitCorrect: 0,
+        scenariosCleared: 0,
+        yaw: 0,
+        pitch: -0.02,
+        shakeTime: 0,
+        hitMarkerTimeout: null,
+        vsToastTimeout: null
+      };
+    }
+
     const state = {
       screen: 'start',       // 'start' | 'playing' | 'paused' | 'ended'
-      mode: 'arcade',        // 'arcade' | 'study'
+      mode: 'arcade',        // 'arcade' | 'study' | 'versus'
       filter: 'mixed',       // 'mixed' | 'demand' | 'supply'
-      phase: 1,              // 1 (shift) | 2 (equilibrium)
       transitioning: false,
-      stationIndex: 0,       // Increments 0, 1, 2, ... as player walks downrange through stations!
+      stationIndex: 0,
       queue: [],
       qIndex: 0,
       currentScenario: null,
-      score: 0,
-      streak: 0,
-      bestStreak: 0,
       lives: 3,
       timeLeft: 90,
-      shotsFired: 0,
-      shotsHitCorrect: 0,
-      scenariosCleared: 0,
       missedMap: new Map(),
       sensitivity: 1.0,
-      yaw: 0,
-      pitch: -0.02,
       keys: {},
       isTouchDevice: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches),
+      leftHanded: false,
+      isPortrait: false,
       touchMove: { x: 0, y: 0 },
-      weaponRecoil: 0,
       walkTime: 0,
       lastStepCount: 0,
-      shakeTime: 0,
       toastTimeout: null,
-      hitMarkerTimeout: null,
+      versusFirstClearer: null,
+      versusCatchupTimer: null,
+      players: [createPlayerState(), createPlayerState()],
       walkthrough: {
         active: false,
         elapsed: 0,
         duration: 3.0,
         startPos: new THREE.Vector3(),
         endPos: new THREE.Vector3(),
-        startYaw: 0,
-        startPitch: 0,
+        startYaw1: 0,
+        startPitch1: 0,
+        startYaw2: 0,
+        startPitch2: 0,
         glanceDir: 1,
         stepCounter: 0,
         doorSoundPlayed: false
@@ -3328,19 +3772,30 @@
       }
     }
 
-    const sdGraph = new LiveSDGraph(document.getElementById('sd-graph-canvas'));
+    const sdGraph = new LiveSDGraph(document.getElementById('sd-graph-canvas'), 'graph-status');
+    const sdGraph2 = new LiveSDGraph(document.getElementById('sd-graph-canvas-p2'), 'graph-status-p2');
     sdGraph.draw();
+    sdGraph2.draw();
 
     const dom = {
       startOverlay: document.getElementById('start-overlay'),
       pauseOverlay: document.getElementById('pause-overlay'),
       endOverlay: document.getElementById('end-overlay'),
+      rotateOverlay: document.getElementById('rotate-overlay'),
       hud: document.getElementById('hud'),
       crosshair: document.getElementById('crosshair'),
+      crosshairP2: document.getElementById('crosshair-p2'),
       hitMarker: document.getElementById('hit-marker'),
+      hitMarkerP2: document.getElementById('hit-marker-p2'),
       screenFlash: document.getElementById('screen-flash'),
+      p1ScoreLbl: document.getElementById('p1-score-lbl'),
+      p1StreakLbl: document.getElementById('p1-streak-lbl'),
       hudScore: document.getElementById('hud-score'),
       hudStreak: document.getElementById('hud-streak'),
+      hudScoreP2: document.getElementById('hud-score-p2'),
+      hudStreakP2: document.getElementById('hud-streak-p2'),
+      hudPhaseP1: document.getElementById('hud-phase-p1'),
+      hudPhaseP2: document.getElementById('hud-phase-p2'),
       hudTimer: document.getElementById('hud-timer'),
       timerChip: document.getElementById('timer-chip'),
       livesChip: document.getElementById('lives-chip'),
@@ -3356,23 +3811,37 @@
       toastTitle: document.getElementById('toast-title'),
       toastFactor: document.getElementById('toast-factor'),
       toastBody: document.getElementById('toast-body'),
+      vsToastP1: document.getElementById('vs-toast-p1'),
+      vsToastP2: document.getElementById('vs-toast-p2'),
       highScoreDisplay: document.getElementById('high-score-display'),
+      controlsSummaryText: document.getElementById('controls-summary-text'),
       btnHudPause: document.getElementById('btn-hud-pause'),
       btnHudMute: document.getElementById('btn-hud-mute'),
+      btnHandToggle: document.getElementById('btn-hand-toggle'),
       btnStartMute: document.getElementById('btn-start-mute'),
       btnPauseMute: document.getElementById('btn-pause-mute'),
       graphHud: document.getElementById('graph-hud'),
+      graphTitleP1: document.getElementById('graph-title-p1'),
       btnGraphZoom: document.getElementById('btn-graph-zoom'),
       touchControls: document.getElementById('touch-controls'),
       touchJoystick: document.getElementById('touch-joystick'),
       touchKnob: document.getElementById('touch-knob'),
       touchFireBtn: document.getElementById('touch-fire-btn'),
       touchAimHint: document.getElementById('touch-aim-hint'),
+      vsFireP1: document.getElementById('vs-fire-p1'),
+      vsFireP2: document.getElementById('vs-fire-p2'),
       sensSlider: document.getElementById('sensitivity-slider'),
       sensVal: document.getElementById('sensitivity-val'),
       endEyebrow: document.getElementById('end-eyebrow'),
       endTitle: document.getElementById('end-title'),
       endSubtitle: document.getElementById('end-subtitle'),
+      soloMetrics: document.getElementById('solo-metrics'),
+      vsWinnerBanner: document.getElementById('vs-winner-banner'),
+      vsWinnerTitle: document.getElementById('vs-winner-title'),
+      vsP1Final: document.getElementById('vs-p1-final'),
+      vsP1Meta: document.getElementById('vs-p1-meta'),
+      vsP2Final: document.getElementById('vs-p2-final'),
+      vsP2Meta: document.getElementById('vs-p2-meta'),
       endScore: document.getElementById('end-score'),
       endAccuracy: document.getElementById('end-accuracy'),
       endStreak: document.getElementById('end-streak'),
@@ -3386,6 +3855,10 @@
 
     dom.highScoreDisplay.textContent = `BEST ARCADE: ${getHighScore()}`;
 
+    function isPortraitLayout() {
+      return state.mode !== 'versus' && window.innerWidth < window.innerHeight && window.innerWidth <= 760;
+    }
+
     function shuffle(arr) {
       const a = arr.slice();
       for (let i = a.length - 1; i > 0; i--) {
@@ -3397,19 +3870,40 @@
 
     function updateMuteUI() {
       const label = sfx.muted ? 'OFF' : 'ON';
-      dom.btnHudMute.textContent = `SFX: ${label} [M]`;
+      dom.btnHudMute.textContent = `SFX: ${label}`;
       dom.btnStartMute.textContent = `Audio: ${label}`;
       dom.btnPauseMute.textContent = `Audio: ${label}`;
     }
 
     function updateHudStats() {
-      dom.hudScore.textContent = state.score.toLocaleString();
-      const mult = Math.min(1 + Math.floor(state.streak / 2), 5);
-      dom.hudStreak.textContent = `${state.streak}x` + (mult > 1 ? ` (×${mult})` : '');
-      dom.hudProgress.textContent = `CASE ${Math.min(state.qIndex + 1, state.queue.length)} / ${state.queue.length}`;
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+
+      const m1 = Math.min(1 + Math.floor(p1.streak / 2), 5);
+      dom.hudScore.textContent = p1.score.toLocaleString();
+      dom.hudStreak.textContent = `${p1.streak}x` + (m1 > 1 ? ` (×${m1})` : '');
+      dom.hudProgress.textContent = `CASE ${Math.min(state.qIndex + 1, state.queue.length)}/${state.queue.length}`;
       dom.scenarioStation.textContent = `STATION ${String(state.stationIndex + 1).padStart(2, '0')}`;
 
-      if (state.mode === 'arcade') {
+      if (state.mode === 'versus') {
+        dom.p1ScoreLbl.textContent = 'P1 Score';
+        dom.p1StreakLbl.textContent = 'P1 Streak';
+        dom.graphTitleP1.textContent = 'P1 Live S&D';
+        dom.timerChip.style.display = 'flex';
+        dom.livesChip.style.display = 'none';
+        const secs = Math.max(0, Math.ceil(state.timeLeft));
+        dom.hudTimer.textContent = `${secs}s`;
+        dom.hudTimer.className = 'stat-value' + (secs <= 15 ? ' accent-coral' : '');
+
+        const m2 = Math.min(1 + Math.floor(p2.streak / 2), 5);
+        dom.hudScoreP2.textContent = p2.score.toLocaleString();
+        dom.hudStreakP2.textContent = `${p2.streak}x` + (m2 > 1 ? ` (×${m2})` : '');
+        dom.hudPhaseP1.textContent = p1.phase === 1 ? 'P1: SHIFT' : (p1.phase === 2 ? 'P1: E₂' : 'P1: DONE');
+        dom.hudPhaseP2.textContent = p2.phase === 1 ? 'P2: SHIFT' : (p2.phase === 2 ? 'P2: E₂' : 'P2: DONE');
+      } else if (state.mode === 'arcade') {
+        dom.p1ScoreLbl.textContent = 'Score';
+        dom.p1StreakLbl.textContent = 'Streak';
+        dom.graphTitleP1.textContent = 'Live Supply & Demand';
         dom.timerChip.style.display = 'flex';
         dom.livesChip.style.display = 'flex';
         const secs = Math.max(0, Math.ceil(state.timeLeft));
@@ -3421,6 +3915,9 @@
           pip.classList.toggle('lost', idx >= state.lives);
         });
       } else {
+        dom.p1ScoreLbl.textContent = 'Score';
+        dom.p1StreakLbl.textContent = 'Streak';
+        dom.graphTitleP1.textContent = 'Live Supply & Demand';
         dom.timerChip.style.display = 'none';
         dom.livesChip.style.display = 'none';
       }
@@ -3435,11 +3932,13 @@
       }, 220);
     }
 
-    function showHitMarker(isGood) {
-      if (state.hitMarkerTimeout) clearTimeout(state.hitMarkerTimeout);
-      dom.hitMarker.className = isGood ? 'show-good' : 'show-bad';
-      state.hitMarkerTimeout = setTimeout(() => {
-        dom.hitMarker.className = '';
+    function showHitMarker(isGood, playerIdx = 0) {
+      const p = state.players[playerIdx];
+      const el = playerIdx === 1 ? dom.hitMarkerP2 : dom.hitMarker;
+      if (p.hitMarkerTimeout) clearTimeout(p.hitMarkerTimeout);
+      el.className = isGood ? 'show-good' : 'show-bad';
+      p.hitMarkerTimeout = setTimeout(() => {
+        el.className = '';
       }, 210);
     }
 
@@ -3455,33 +3954,69 @@
       }, duration);
     }
 
+    function showVersusToast(playerIdx, type, text, duration = 2400) {
+      const p = state.players[playerIdx];
+      const el = playerIdx === 1 ? dom.vsToastP2 : dom.vsToastP1;
+      if (p.vsToastTimeout) clearTimeout(p.vsToastTimeout);
+      el.textContent = text;
+      el.className = `visible ${type}`;
+      p.vsToastTimeout = setTimeout(() => {
+        el.classList.remove('visible');
+      }, duration);
+    }
+
     function buildWrongShiftHint(shotShift, correctShift, scenario) {
       const shotCurve = shotShift.startsWith('D_') ? 'Demand' : 'Supply';
       const correctCurve = correctShift.startsWith('D_') ? 'Demand' : 'Supply';
       const correctDir = correctShift.endsWith('RIGHT') ? 'RIGHT (increase)' : 'LEFT (decrease)';
 
       if (shotCurve !== correctCurve) {
-        return `Wrong curve! You hit ${shotCurve}, but "${scenario.factor}" directly affects ${correctCurve === 'Demand' ? 'buyers (Demand)' : 'producers (Supply)'}. Aim for a ${correctCurve} lane.`;
+        return `Wrong curve! You hit ${shotCurve}, but "${scenario.factor}" affects ${correctCurve === 'Demand' ? 'buyers (Demand)' : 'producers (Supply)'}.`;
       }
-      return `Right curve (${correctCurve}), wrong direction! Ask whether this event increases or decreases ${correctCurve.toLowerCase()} — it shifts ${correctCurve} ${correctDir}.`;
+      return `Right curve (${correctCurve}), wrong direction! It shifts ${correctCurve} ${correctDir}.`;
     }
 
-    // Smart Target Framing: Eye-level range positions (y = 1.48m - 1.54m, local z = -11.6m to -12.8m)
-    // Projects cleanly into the open lower-center sightline, completely clear of top Prompt & top-right Graph!
-    function spawnPhase1Targets() {
-      clearTargets(false);
+    // Smart Target Framing:
+    // - Portrait Smartphone: 2x2 vertical tactical rack squarely in open center sightline (36% - 61% from top, ZERO overlap with top Case Prompt or bottom Graph/Controls!)
+    // - Landscape / Desktop / 2P Split-Screen: 4-lane eye-level range rack
+    function spawnPhase1TargetsForPlayer(owner = 0) {
+      clearTargets(false, owner);
       const bayZ = -state.stationIndex * BAY_LENGTH;
       const order = ['D_RIGHT', 'D_LEFT', 'S_RIGHT', 'S_LEFT'];
-      const positions = [
-        new THREE.Vector3(-5.1, 1.48, bayZ - 11.6),
-        new THREE.Vector3(-1.7, 1.54, bayZ - 12.8),
-        new THREE.Vector3(1.7, 1.54, bayZ - 12.8),
-        new THREE.Vector3(5.1, 1.48, bayZ - 11.6)
-      ];
+      const portrait = isPortraitLayout();
+      const isVs = state.mode === 'versus';
+
+      let positions;
+      if (portrait) {
+        positions = [
+          new THREE.Vector3(-1.46, 2.86, bayZ - 10.6),
+          new THREE.Vector3(1.46, 2.86, bayZ - 10.6),
+          new THREE.Vector3(-1.46, 0.88, bayZ - 10.6),
+          new THREE.Vector3(1.46, 0.88, bayZ - 10.6)
+        ];
+      } else if (isVs) {
+        // Compact 2x2 rack per split-screen half so all 4 options are large, crisp & readable on half-width screens!
+        positions = [
+          new THREE.Vector3(-1.62, 2.74, bayZ - 10.6),
+          new THREE.Vector3(1.62, 2.74, bayZ - 10.6),
+          new THREE.Vector3(-1.62, 0.78, bayZ - 10.6),
+          new THREE.Vector3(1.62, 0.78, bayZ - 10.6)
+        ];
+      } else {
+        positions = [
+          new THREE.Vector3(-5.1, 1.48, bayZ - 11.6),
+          new THREE.Vector3(-1.7, 1.54, bayZ - 12.8),
+          new THREE.Vector3(1.7, 1.54, bayZ - 12.8),
+          new THREE.Vector3(5.1, 1.48, bayZ - 11.6)
+        ];
+      }
+
       order.forEach((code, idx) => {
         const meta = SHIFT_META[code];
+        const hideRail = (portrait || isVs) && idx >= 2;
         createTargetStand({
-          id: `shift_${code}`,
+          id: `p${owner}_shift_${code}`,
+          owner,
           payload: code,
           position: positions[idx],
           laneTag: meta.laneTag,
@@ -3490,52 +4025,56 @@
           subText: meta.sub,
           headerBg: meta.headerBg,
           accentInk: meta.accentInk,
-          isPhase2: false
+          isPhase2: false,
+          compactPortrait: portrait || isVs,
+          hideOverheadRail: hideRail
         });
       });
     }
 
-    function spawnPhase2Targets(scenario) {
-      clearTargets(false);
+    function spawnPhase2TargetsForPlayer(scenario, owner = 0) {
+      clearTargets(false, owner);
       const bayZ = -state.stationIndex * BAY_LENGTH;
       const meta = SHIFT_META[scenario.shift];
-      const options = [
-        {
-          isCorrect: true,
-          mainText: meta.eqLabel,
-          subText: meta.eqSub
-        },
-        {
-          isCorrect: false,
-          mainText: meta.distractorLabel,
-          subText: meta.distractorSub
-        }
-      ];
+      const portrait = isPortraitLayout();
+      const isVs = state.mode === 'versus';
 
-      const arranged = Math.random() < 0.5 ? options : [options[1], options[0]];
-      const positions = [
-        new THREE.Vector3(-2.35, 1.52, bayZ - 12.0),
-        new THREE.Vector3(2.35, 1.52, bayZ - 12.0)
+      const options = [
+        { isCorrect: true, mainText: meta.eqLabel, subText: meta.eqSub },
+        { isCorrect: false, mainText: meta.distractorLabel, subText: meta.distractorSub }
       ];
+      const arranged = Math.random() < 0.5 ? options : [options[1], options[0]];
+
+      const positions = (portrait || isVs)
+        ? [
+            new THREE.Vector3(-1.6, 1.78, bayZ - 10.6),
+            new THREE.Vector3(1.6, 1.78, bayZ - 10.6)
+          ]
+        : [
+            new THREE.Vector3(-2.35, 1.52, bayZ - 12.0),
+            new THREE.Vector3(2.35, 1.52, bayZ - 12.0)
+          ];
 
       arranged.forEach((opt, idx) => {
         createTargetStand({
-          id: `eq_${idx}`,
+          id: `p${owner}_eq_${idx}`,
+          owner,
           payload: opt.isCorrect ? 'CORRECT_EQ' : 'WRONG_EQ',
           position: positions[idx],
-          laneTag: `QUALIFICATION ${idx === 0 ? 'A' : 'B'} · EQUILIBRIUM E₂`,
+          laneTag: `OPTION ${idx === 0 ? 'A' : 'B'} · EQUILIBRIUM E₂`,
           mainText: opt.mainText,
           titleText: 'New Market Equilibrium',
           subText: opt.subText,
           headerBg: '#1e293b',
           accentInk: '#0f172a',
-          isPhase2: true
+          isPhase2: true,
+          compactPortrait: portrait || isVs
         });
       });
     }
 
     function ensureQueueHasIndex(index) {
-      if (index >= state.queue.length && state.mode === 'arcade') {
+      if (index >= state.queue.length && (state.mode === 'arcade' || state.mode === 'versus')) {
         state.queue = state.queue.concat(shuffle(getFilteredScenarios()));
       }
     }
@@ -3548,35 +4087,52 @@
         return;
       }
 
+      if (state.versusCatchupTimer) {
+        clearTimeout(state.versusCatchupTimer);
+        state.versusCatchupTimer = null;
+      }
+
       state.qIndex = index;
       state.currentScenario = state.queue[index];
-      state.phase = 1;
       state.transitioning = false;
+      state.versusFirstClearer = null;
       state.walkthrough.active = false;
+      state.players[0].phase = 1;
+      state.players[1].phase = 1;
       dom.walkthroughBanner.classList.remove('visible');
 
-      // Prepare modular bays so upcoming corridor vignette previews the NEXT market
       ensureQueueHasIndex(index + 1);
       const nextScenario = state.queue[index + 1] || null;
       syncFacilityToStation(state.stationIndex, nextScenario);
 
       dom.scenarioMarket.textContent = `MARKET: ${state.currentScenario.market.toUpperCase()}`;
-      dom.scenarioPhase.textContent = 'PHASE 1/2 · SHOOT THE CURVE SHIFT';
+      dom.scenarioPhase.textContent = state.mode === 'versus'
+        ? 'RACE: SHIFT → EQUILIBRIUM E₂'
+        : 'PHASE 1/2 · SHOOT THE CURVE SHIFT';
       dom.scenarioPhase.className = 'phase-tag';
       dom.scenarioHeadline.textContent = state.currentScenario.headline;
       dom.scenarioSubprompt.textContent = 'Identify whether Demand or Supply shifts, and aim at the matching downrange target stand.';
 
       sdGraph.reset();
-      spawnPhase1Targets();
+      sdGraph2.reset();
+
+      spawnPhase1TargetsForPlayer(0);
+      if (state.mode === 'versus') {
+        spawnPhase1TargetsForPlayer(1);
+      }
       updateHudStats();
     }
 
-    // Begin First-Person Walkthrough Transition to Next Station Bay
     function beginStationWalkthrough() {
+      if (state.walkthrough.active) return;
+      if (state.versusCatchupTimer) {
+        clearTimeout(state.versusCatchupTimer);
+        state.versusCatchupTimer = null;
+      }
+
       const nextQIndex = state.qIndex + 1;
       ensureQueueHasIndex(nextQIndex);
 
-      // In Study Mode, if that was the final scenario, finish gracefully after brief pause instead of walking
       if (nextQIndex >= state.queue.length && state.mode === 'study') {
         state.transitioning = true;
         setTimeout(() => {
@@ -3588,15 +4144,19 @@
       }
 
       state.transitioning = true;
+      clearTargets(false);
+
       const wt = state.walkthrough;
       wt.active = true;
       wt.elapsed = 0;
-      wt.duration = state.mode === 'study' ? 3.35 : 2.75; // 2.5 - 3.5s walkthrough spec
+      wt.duration = state.mode === 'study' ? 3.3 : (state.mode === 'versus' ? 2.4 : 2.75);
       wt.startPos.copy(camera.position);
       const nextBayZ = -(state.stationIndex + 1) * BAY_LENGTH;
       wt.endPos.set(0, EYE_HEIGHT, nextBayZ + 1.85);
-      wt.startYaw = state.yaw;
-      wt.startPitch = state.pitch;
+      wt.startYaw1 = state.players[0].yaw;
+      wt.startPitch1 = state.players[0].pitch;
+      wt.startYaw2 = state.players[1].yaw;
+      wt.startPitch2 = state.players[1].pitch;
       wt.glanceDir = state.stationIndex % 2 === 0 ? 1 : -1;
       wt.stepCounter = 0;
       wt.doorSoundPlayed = false;
@@ -3616,9 +4176,13 @@
       state.stationIndex++;
       const newBayZ = -state.stationIndex * BAY_LENGTH;
       camera.position.set(0, EYE_HEIGHT, newBayZ + 1.85);
-      state.yaw = 0;
-      state.pitch = -0.02;
-      camera.rotation.set(state.pitch, state.yaw, 0);
+      camera2.position.set(0, EYE_HEIGHT, newBayZ + 1.85);
+      state.players[0].yaw = 0;
+      state.players[0].pitch = -0.02;
+      state.players[1].yaw = 0;
+      state.players[1].pitch = -0.02;
+      camera.rotation.set(-0.02, 0, 0);
+      camera2.rotation.set(-0.02, 0, 0);
 
       clearTargets(true);
       loadScenario(state.qIndex + 1);
@@ -3630,39 +4194,58 @@
       return SCENARIOS.slice();
     }
 
-    function startGame() {
+    function launchSessionNow() {
       sfx.init();
       sfx.playClick();
+
+      document.body.classList.toggle('versus-mode', state.mode === 'versus');
+      updateResponsiveCamera();
 
       state.queue = shuffle(getFilteredScenarios());
       state.qIndex = 0;
       state.stationIndex = 0;
-      state.score = 0;
-      state.streak = 0;
-      state.bestStreak = 0;
       state.lives = 3;
       state.timeLeft = 90;
-      state.shotsFired = 0;
-      state.shotsHitCorrect = 0;
-      state.scenariosCleared = 0;
       state.missedMap.clear();
-      state.yaw = 0;
-      state.pitch = -0.02;
+      state.players = [createPlayerState(), createPlayerState()];
       state.walkthrough.active = false;
+      state.versusFirstClearer = null;
+      if (state.versusCatchupTimer) clearTimeout(state.versusCatchupTimer);
+
       camera.position.set(0, EYE_HEIGHT, 1.85);
+      camera2.position.set(0, EYE_HEIGHT, 1.85);
       clearTargets(true);
 
       dom.startOverlay.classList.remove('active');
       dom.pauseOverlay.classList.remove('active');
       dom.endOverlay.classList.remove('active');
+      dom.rotateOverlay.classList.remove('active');
       dom.hud.classList.add('active');
       dom.crosshair.classList.add('active');
+      dom.crosshairP2.classList.toggle('active', state.mode === 'versus');
       dom.feedbackToast.classList.remove('visible');
       dom.walkthroughBanner.classList.remove('visible');
+      dom.vsToastP1.classList.remove('visible');
+      dom.vsToastP2.classList.remove('visible');
 
       state.screen = 'playing';
       loadScenario(0);
-      requestLock();
+      if (state.mode === 'versus') {
+        if (document.pointerLockElement) document.exitPointerLock();
+      } else {
+        requestLock();
+      }
+    }
+
+    function startGame() {
+      // Prompt portrait smartphone/tablet users to rotate to landscape when selecting 2P Split-Screen VS
+      if (state.mode === 'versus' && window.innerWidth < window.innerHeight) {
+        sfx.playClick();
+        dom.startOverlay.classList.remove('active');
+        dom.rotateOverlay.classList.add('active');
+        return;
+      }
+      launchSessionNow();
     }
 
     function pauseGame() {
@@ -3670,6 +4253,7 @@
       state.screen = 'paused';
       dom.pauseOverlay.classList.add('active');
       dom.crosshair.classList.remove('active');
+      dom.crosshairP2.classList.remove('active');
     }
 
     function resumeGame() {
@@ -3677,15 +4261,19 @@
       sfx.playClick();
       dom.pauseOverlay.classList.remove('active');
       dom.crosshair.classList.add('active');
+      dom.crosshairP2.classList.toggle('active', state.mode === 'versus');
       state.screen = 'playing';
-      requestLock();
+      if (state.mode !== 'versus') requestLock();
     }
 
     function endGame(title = 'Range Debrief', subtitle = 'Review your score, shot accuracy, and any missed scenarios below.') {
+      if (state.versusCatchupTimer) clearTimeout(state.versusCatchupTimer);
       state.screen = 'ended';
       state.walkthrough.active = false;
       state.transitioning = false;
       dom.walkthroughBanner.classList.remove('visible');
+      dom.graphHud.classList.remove('graph-zoomed');
+      dom.btnGraphZoom.textContent = 'ZOOM';
       clearTargets(true);
 
       if (document.pointerLockElement) {
@@ -3694,25 +4282,54 @@
 
       dom.hud.classList.remove('active');
       dom.crosshair.classList.remove('active');
+      dom.crosshairP2.classList.remove('active');
       dom.pauseOverlay.classList.remove('active');
+      dom.rotateOverlay.classList.remove('active');
       dom.endOverlay.classList.add('active');
 
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+
       if (state.mode === 'arcade') {
-        saveHighScore(state.score);
+        saveHighScore(p1.score);
         dom.highScoreDisplay.textContent = `BEST ARCADE: ${getHighScore()}`;
       }
 
-      const accuracy = state.shotsFired > 0
-        ? Math.round((state.shotsHitCorrect / state.shotsFired) * 100)
-        : 0;
+      const acc1 = p1.shotsFired > 0 ? Math.round((p1.shotsHitCorrect / p1.shotsFired) * 100) : 0;
+      const acc2 = p2.shotsFired > 0 ? Math.round((p2.shotsHitCorrect / p2.shotsFired) * 100) : 0;
 
-      dom.endEyebrow.textContent = `${state.mode === 'arcade' ? 'Arcade Qualification' : 'Study Mode'} · ${state.filter.toUpperCase()}`;
-      dom.endTitle.textContent = title;
-      dom.endSubtitle.textContent = subtitle;
-      dom.endScore.textContent = state.score.toLocaleString();
-      dom.endAccuracy.textContent = `${accuracy}%`;
-      dom.endStreak.textContent = `${state.bestStreak}x`;
-      dom.endCleared.textContent = String(state.scenariosCleared);
+      if (state.mode === 'versus') {
+        dom.soloMetrics.style.display = 'none';
+        dom.vsWinnerBanner.classList.add('active');
+        dom.endEyebrow.textContent = `2P Split-Screen VS · ${state.filter.toUpperCase()}`;
+        dom.endTitle.textContent = 'Head-to-Head Match Results';
+        dom.endSubtitle.textContent = 'Compare both players and review any missed economic scenarios below.';
+
+        if (p1.score > p2.score) {
+          dom.vsWinnerTitle.textContent = 'PLAYER 1 WINS!';
+          dom.vsWinnerTitle.style.color = '#38bdf8';
+        } else if (p2.score > p1.score) {
+          dom.vsWinnerTitle.textContent = 'PLAYER 2 WINS!';
+          dom.vsWinnerTitle.style.color = '#fbbf24';
+        } else {
+          dom.vsWinnerTitle.textContent = "IT'S A TIE!";
+          dom.vsWinnerTitle.style.color = '#34d399';
+        }
+        dom.vsP1Final.textContent = `${p1.score.toLocaleString()} PTS`;
+        dom.vsP1Meta.textContent = `Accuracy: ${acc1}% · Cleared: ${p1.scenariosCleared} · Streak: ${p1.bestStreak}x`;
+        dom.vsP2Final.textContent = `${p2.score.toLocaleString()} PTS`;
+        dom.vsP2Meta.textContent = `Accuracy: ${acc2}% · Cleared: ${p2.scenariosCleared} · Streak: ${p2.bestStreak}x`;
+      } else {
+        dom.soloMetrics.style.display = 'grid';
+        dom.vsWinnerBanner.classList.remove('active');
+        dom.endEyebrow.textContent = `${state.mode === 'arcade' ? 'Arcade Qualification' : 'Study Mode'} · ${state.filter.toUpperCase()}`;
+        dom.endTitle.textContent = title;
+        dom.endSubtitle.textContent = subtitle;
+        dom.endScore.textContent = p1.score.toLocaleString();
+        dom.endAccuracy.textContent = `${acc1}%`;
+        dom.endStreak.textContent = `${p1.bestStreak}x`;
+        dom.endCleared.textContent = String(p1.scenariosCleared);
+      }
 
       const missed = Array.from(state.missedMap.values());
       if (missed.length === 0) {
@@ -3753,38 +4370,47 @@
     }
 
     /* =========================================================================
-       9. SHOOTING, RAYCASTING & TARGET REACTION LOGIC
+       9. SHOOTING, RAYCASTING & DUAL-PLAYER TARGET REACTION LOGIC
        ========================================================================= */
     const raycaster = new THREE.Raycaster();
 
-    function fireWeapon(ndcX = 0, ndcY = 0, fallbackToCrosshair = false) {
+    function fireWeapon(ndcX = 0, ndcY = 0, playerIdx = 0) {
       if (state.screen !== 'playing' || state.transitioning) return;
+      const p = state.players[playerIdx];
+      if (p.phase >= 3) return; // Already finished this case, waiting for opponent
+
+      const cam = playerIdx === 1 ? camera2 : camera;
+      const rig = playerIdx === 1 ? weaponRig2 : weaponRig1;
+      const ch = playerIdx === 1 ? dom.crosshairP2 : dom.crosshair;
+      const layer = playerIdx === 1 ? 2 : 1;
 
       sfx.playGunshot();
-      state.weaponRecoil = 1.0;
-      muzzleFlash.material.opacity = 0.92;
-      muzzleFlash.rotation.z = Math.random() * Math.PI * 2;
-      muzzleLight.intensity = 2.4;
+      rig.recoil = 1.0;
+      rig.muzzleFlash.material.opacity = 0.92;
+      rig.muzzleFlash.rotation.z = Math.random() * Math.PI * 2;
+      rig.muzzleLight.intensity = 2.4;
 
-      dom.crosshair.classList.add('firing');
-      setTimeout(() => dom.crosshair.classList.remove('firing'), 85);
+      ch.classList.add('firing');
+      setTimeout(() => ch.classList.remove('firing'), 85);
 
-      camera.updateMatrixWorld();
+      raycaster.layers.set(layer);
+      raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), cam);
 
       const targetMeshes = [];
       activeTargets.forEach((t) => {
-        t.group.traverse((child) => {
-          if (child.isMesh) targetMeshes.push(child);
-        });
+        if (t.owner === playerIdx) {
+          t.group.traverse((child) => {
+            if (child.isMesh) targetMeshes.push(child);
+          });
+        }
       });
 
-      raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
-      let hits = raycaster.intersectObjects(targetMeshes, false);
-
-      // If tapping the screen as a trigger didn't land directly on a target, fire at the center crosshair
-      if (hits.length === 0 && fallbackToCrosshair && (ndcX !== 0 || ndcY !== 0)) {
-        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-        hits = raycaster.intersectObjects(targetMeshes, false);
+      const hits = raycaster.intersectObjects(targetMeshes, false);
+      if (hits.length === 0) {
+        const farPoint = new THREE.Vector3();
+        raycaster.ray.at(28, farPoint);
+        spawnBallisticTracer(farPoint, playerIdx);
+        return;
       }
 
       const hit = hits[0];
@@ -3792,83 +4418,90 @@
       const targetObj = activeTargets.find((t) => t.id === hitTargetId);
       if (!targetObj) return;
 
-      state.shotsFired++;
-      spawnBallisticTracer(hit.point);
+      p.shotsFired++;
+      spawnBallisticTracer(hit.point, playerIdx);
 
       const sc = state.currentScenario;
-      if (state.phase === 1) {
+      if (p.phase === 1) {
         const isCorrect = targetObj.payload === sc.shift;
         addBulletHoleToTarget(targetObj, hit.point, isCorrect);
         if (isCorrect) {
-          handlePhase1Correct(targetObj, hit.point);
+          handlePhase1Correct(targetObj, hit.point, playerIdx);
         } else {
-          handleWrongHit(targetObj, hit.point, buildWrongShiftHint(targetObj.payload, sc.shift, sc));
+          handleWrongHit(targetObj, hit.point, buildWrongShiftHint(targetObj.payload, sc.shift, sc), playerIdx);
         }
-      } else if (state.phase === 2) {
+      } else if (p.phase === 2) {
         const isCorrect = targetObj.payload === 'CORRECT_EQ';
         addBulletHoleToTarget(targetObj, hit.point, isCorrect);
         if (isCorrect) {
-          handlePhase2Correct(targetObj, hit.point);
+          handlePhase2Correct(targetObj, hit.point, playerIdx);
         } else {
           const meta = SHIFT_META[sc.shift];
-          const hint = `Check the Live Graph (top-right): the shifted curve intersects at E₂, moving Equilibrium Price and Quantity to ${meta.eqLabel} (${meta.eqSub}).`;
-          handleWrongHit(targetObj, hit.point, hint);
+          const hint = `Check your Live Graph: E₂ moves Equilibrium to ${meta.eqLabel} (${meta.eqSub}).`;
+          handleWrongHit(targetObj, hit.point, hint, playerIdx);
         }
       }
     }
 
-    function handlePhase1Correct(targetObj, hitPoint) {
-      state.shotsHitCorrect++;
-      state.streak++;
-      if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    function handlePhase1Correct(targetObj, hitPoint, playerIdx = 0) {
+      const p = state.players[playerIdx];
+      const graph = playerIdx === 1 ? sdGraph2 : sdGraph;
 
-      const mult = Math.min(1 + Math.floor(state.streak / 2), 5);
+      p.shotsHitCorrect++;
+      p.streak++;
+      if (p.streak > p.bestStreak) p.bestStreak = p.streak;
+
+      const mult = Math.min(1 + Math.floor(p.streak / 2), 5);
       const pts = 100 * mult;
-      state.score += pts;
+      p.score += pts;
 
       targetObj.flippedCorrect = true;
       targetObj.statusLampMat.color.setHex(0x10b981);
 
-      spawnTargetImpactFX(hitPoint, true);
-      sfx.playHitCorrect(state.streak);
-      showScreenFlash('good');
-      flashCrosshair('hit-good');
-      showHitMarker(true);
+      spawnTargetImpactFX(hitPoint, true, targetObj.layer);
+      sfx.playHitCorrect(p.streak);
+      flashCrosshair('hit-good', playerIdx);
+      showHitMarker(true, playerIdx);
 
       const sc = state.currentScenario;
       const meta = SHIFT_META[sc.shift];
+      graph.triggerShift(sc.shift);
+      p.phase = 2;
 
-      sdGraph.triggerShift(sc.shift);
+      if (state.mode === 'versus') {
+        showVersusToast(playerIdx, 'good', `P${playerIdx + 1}: ${meta.short} CONFIRMED (+${pts}) · NOW SHOOT E₂!`, 2400);
+      } else {
+        showScreenFlash('good');
+        dom.scenarioPhase.textContent = 'PHASE 2/2 · SHOOT EQUILIBRIUM IMPACT';
+        dom.scenarioPhase.className = 'phase-tag phase-2';
+        dom.scenarioSubprompt.textContent = `Inspect ${meta.short} on the Live Graph, then shoot the resulting change in P and Q!`;
+        showToast(
+          'good',
+          `SHIFT CONFIRMED · +${pts} PTS`,
+          `Determinant: ${sc.factor}`,
+          `${meta.label} (${meta.short})! Inspect E₂ on your Live S&D Graph and shoot the resulting equilibrium effect.`,
+          3200
+        );
+      }
 
-      state.phase = 2;
-      dom.scenarioPhase.textContent = 'PHASE 2/2 · SHOOT EQUILIBRIUM IMPACT';
-      dom.scenarioPhase.className = 'phase-tag phase-2';
-      dom.scenarioSubprompt.textContent = `Inspect ${meta.short} on the Live Graph (top-right), then shoot the resulting change in P and Q downrange!`;
-
-      showToast(
-        'good',
-        `SHIFT CONFIRMED · +${pts} PTS`,
-        `Determinant: ${sc.factor}`,
-        `${meta.label} (${meta.short})! Inspect E₂ on the Live S&D Graph and shoot the resulting equilibrium effect.`,
-        3600
-      );
-
-      spawnPhase2Targets(sc);
+      spawnPhase2TargetsForPlayer(sc, playerIdx);
       updateHudStats();
     }
 
-    function handlePhase2Correct(targetObj, hitPoint) {
-      state.shotsHitCorrect++;
-      state.streak++;
-      if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    function handlePhase2Correct(targetObj, hitPoint, playerIdx = 0) {
+      const p = state.players[playerIdx];
+      const graph = playerIdx === 1 ? sdGraph2 : sdGraph;
 
-      const mult = Math.min(1 + Math.floor(state.streak / 2), 5);
-      const pts = 100 * mult;
-      state.score += pts;
-      state.scenariosCleared++;
+      p.shotsHitCorrect++;
+      p.streak++;
+      if (p.streak > p.bestStreak) p.bestStreak = p.streak;
+
+      const mult = Math.min(1 + Math.floor(p.streak / 2), 5);
+      let pts = 100 * mult;
+      p.scenariosCleared++;
 
       let bonusText = '';
-      if (state.mode === 'arcade' && state.streak >= 3 && state.streak % 2 === 1) {
+      if (state.mode === 'arcade' && p.streak >= 3 && p.streak % 2 === 1) {
         state.timeLeft += 3;
         bonusText = ' · +3s TIME BONUS';
       }
@@ -3876,43 +4509,80 @@
       targetObj.flippedCorrect = true;
       targetObj.statusLampMat.color.setHex(0x10b981);
 
-      spawnTargetImpactFX(hitPoint, true);
-      clearTargets(false); // Smoothly folds all target boards upward onto ceiling carriers!
+      spawnTargetImpactFX(hitPoint, true, targetObj.layer);
+      clearTargets(false, playerIdx);
       sfx.playStationClear();
-      showScreenFlash('good');
-      flashCrosshair('hit-good');
-      showHitMarker(true);
-
-      sdGraph.lockEquilibrium();
+      flashCrosshair('hit-good', playerIdx);
+      showHitMarker(true, playerIdx);
+      graph.lockEquilibrium();
 
       const sc = state.currentScenario;
       const meta = SHIFT_META[sc.shift];
-      showToast(
-        'good',
-        `STATION CLEARED · +${pts} PTS${bonusText}`,
-        `${sc.factor} · ${meta.short} ⇒ ${meta.eqLabel}`,
-        sc.explanation,
-        5000
-      );
 
-      updateHudStats();
-      beginStationWalkthrough();
+      if (state.mode === 'versus') {
+        p.phase = 3;
+        if (state.versusFirstClearer === null) {
+          state.versusFirstClearer = playerIdx;
+          pts += 50;
+          p.score += pts;
+          showVersusToast(playerIdx, 'good', `P${playerIdx + 1} FIRST CLEAR! +${pts} (+50 SPEED)`, 2500);
+          // Give the opponent 2.2s to finish before both walk to next station!
+          state.versusCatchupTimer = setTimeout(() => {
+            if (state.screen === 'playing' && !state.walkthrough.active) {
+              beginStationWalkthrough();
+            }
+          }, 2200);
+        } else {
+          p.score += pts;
+          showVersusToast(playerIdx, 'good', `P${playerIdx + 1} CLEARED! +${pts}`, 1800);
+          // Both players finished -> advance immediately!
+          if (state.versusCatchupTimer) {
+            clearTimeout(state.versusCatchupTimer);
+            state.versusCatchupTimer = null;
+          }
+          setTimeout(() => {
+            if (state.screen === 'playing' && !state.walkthrough.active) {
+              beginStationWalkthrough();
+            }
+          }, 550);
+        }
+        updateHudStats();
+      } else {
+        p.score += pts;
+        showScreenFlash('good');
+        showToast(
+          'good',
+          `STATION CLEARED · +${pts} PTS${bonusText}`,
+          `${sc.factor} · ${meta.short} ⇒ ${meta.eqLabel}`,
+          sc.explanation,
+          5000
+        );
+        updateHudStats();
+        beginStationWalkthrough();
+      }
     }
 
-    function handleWrongHit(targetObj, hitPoint, hintText) {
-      state.streak = 0;
-      state.shakeTime = 0.22;
+    function handleWrongHit(targetObj, hitPoint, hintText, playerIdx = 0) {
+      const p = state.players[playerIdx];
+      p.streak = 0;
+      p.shakeTime = 0.22;
       targetObj.recoilTimer = 0.36;
       targetObj.wrongFlashTimer = 0.55;
 
       state.missedMap.set(state.currentScenario.id, state.currentScenario);
 
-      spawnTargetImpactFX(hitPoint, false);
+      spawnTargetImpactFX(hitPoint, false, targetObj.layer);
       sfx.playHitWrong();
-      showScreenFlash('bad');
-      flashCrosshair('hit-bad');
-      showHitMarker(false);
+      flashCrosshair('hit-bad', playerIdx);
+      showHitMarker(false, playerIdx);
 
+      if (state.mode === 'versus') {
+        showVersusToast(playerIdx, 'bad', `P${playerIdx + 1} MISS · ${hintText}`, 2600);
+        updateHudStats();
+        return;
+      }
+
+      showScreenFlash('bad');
       if (state.mode === 'arcade') {
         state.lives--;
       }
@@ -3921,7 +4591,7 @@
       showToast(
         'bad',
         'OFF-TARGET · STREAK RESET',
-        state.phase === 1 ? 'Curve Shift Hint' : 'Equilibrium Graph Hint',
+        p.phase === 1 ? 'Curve Shift Hint' : 'Equilibrium Graph Hint',
         hintText,
         4800
       );
@@ -3934,13 +4604,14 @@
       }
     }
 
-    function flashCrosshair(cls) {
-      dom.crosshair.classList.add(cls);
-      setTimeout(() => dom.crosshair.classList.remove(cls), 200);
+    function flashCrosshair(cls, playerIdx = 0) {
+      const ch = playerIdx === 1 ? dom.crosshairP2 : dom.crosshair;
+      ch.classList.add(cls);
+      setTimeout(() => ch.classList.remove(cls), 200);
     }
 
     /* =========================================================================
-       10. POINTER LOCK, TOUCHSCREEN & RESPONSIVE CAMERA HANDLERS
+       10. POINTER LOCK, ONE-HANDED TOUCH, 2P SPLIT-SCREEN INPUT & RESPONSIVE FOV
        ========================================================================= */
     function enableTouchMode() {
       if (!state.isTouchDevice) {
@@ -3952,26 +4623,56 @@
     function updateResponsiveCamera() {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const aspect = w / Math.max(1, h);
-      camera.aspect = aspect;
-      // Widen vertical FOV on portrait phones and tablets so all 4 target stands stay comfortably framed
-      if (aspect < 0.85) {
-        camera.fov = 84;
-      } else if (aspect < 1.15) {
-        camera.fov = 74;
-      } else if (w <= 1024) {
-        camera.fov = 70;
-      } else {
-        camera.fov = 66;
+      const wasPortrait = state.isPortrait;
+      state.isPortrait = isPortraitLayout();
+      document.body.classList.toggle('portrait-mode', state.isPortrait);
+
+      // Auto-dismiss rotate guard if user rotated to landscape in 2P mode!
+      if (dom.rotateOverlay.classList.contains('active') && w >= h) {
+        launchSessionNow();
+        return;
       }
-      camera.updateProjectionMatrix();
+
+      if (state.mode === 'versus') {
+        const halfAspect = (w / 2) / Math.max(1, h);
+        const vsFov = halfAspect < 0.85 ? 74 : (halfAspect < 1.1 ? 66 : 62);
+        camera.aspect = halfAspect;
+        camera.fov = vsFov;
+        camera.updateProjectionMatrix();
+        camera2.aspect = halfAspect;
+        camera2.fov = vsFov;
+        camera2.updateProjectionMatrix();
+      } else {
+        const aspect = w / Math.max(1, h);
+        camera.aspect = aspect;
+        // Portrait uses 66 deg FOV with our 2x2 target rack so targets are HUGE & 100% clear between top prompt and bottom dock!
+        if (state.isPortrait) {
+          camera.fov = 66;
+        } else if (aspect < 1.15) {
+          camera.fov = 72;
+        } else if (w <= 1024) {
+          camera.fov = 68;
+        } else {
+          camera.fov = 66;
+        }
+        camera.updateProjectionMatrix();
+      }
+
       renderer.setSize(w, h);
+
+      // If user rotated phone portrait <-> landscape mid-question, seamlessly re-frame active targets!
+      if (wasPortrait !== state.isPortrait && state.screen === 'playing' && !state.transitioning && state.currentScenario && state.mode !== 'versus') {
+        if (state.players[0].phase === 1) {
+          spawnPhase1TargetsForPlayer(0);
+        } else {
+          spawnPhase2TargetsForPlayer(state.currentScenario, 0);
+        }
+      }
     }
     updateResponsiveCamera();
 
     function requestLock() {
-      // Never force Pointer Lock on touchscreens (unsupported on iOS Safari & interrupts mobile aiming)
-      if (state.isTouchDevice) return;
+      if (state.isTouchDevice || state.mode === 'versus') return;
       if (canvas.requestPointerLock) {
         const promise = canvas.requestPointerLock();
         if (promise && typeof promise.catch === 'function') {
@@ -3981,7 +4682,7 @@
     }
 
     document.addEventListener('pointerlockchange', () => {
-      if (state.isTouchDevice) return;
+      if (state.isTouchDevice || state.mode === 'versus') return;
       const locked = document.pointerLockElement === canvas;
       if (!locked && state.screen === 'playing') {
         pauseGame();
@@ -3989,26 +4690,27 @@
     });
 
     document.addEventListener('mousemove', (e) => {
-      if (state.screen !== 'playing') return;
+      if (state.screen !== 'playing' || state.mode === 'versus') return;
       if (document.pointerLockElement !== canvas) return;
       if (state.walkthrough.active) return;
       const sens = 0.0021 * state.sensitivity;
-      state.yaw -= e.movementX * sens;
-      state.pitch -= e.movementY * sens;
-      state.yaw = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, state.yaw));
-      state.pitch = Math.max(-Math.PI * 0.36, Math.min(Math.PI * 0.36, state.pitch));
+      const p1 = state.players[0];
+      p1.yaw = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, p1.yaw - e.movementX * sens));
+      p1.pitch = Math.max(-Math.PI * 0.36, Math.min(Math.PI * 0.36, p1.pitch - e.movementY * sens));
     });
 
     document.addEventListener('mousedown', (e) => {
       if (state.isTouchDevice) return;
+      if (state.mode === 'versus') return; // Mouse input disabled in 2P Split-Screen (use WASD+Space/F & Arrows+Enter, or Touch)
       if (e.button !== 0) return;
       if (state.screen !== 'playing') return;
-      if (e.target && e.target.closest && e.target.closest('button, #walkthrough-banner, #graph-hud')) return;
+      if (e.target && e.target.closest && e.target.closest('button, #walkthrough-banner, #graph-hud, #graph-hud-p2')) return;
+
       if (document.pointerLockElement !== canvas) {
         requestLock();
         return;
       }
-      fireWeapon(0, 0);
+      fireWeapon(0, 0, 0);
     });
 
     document.addEventListener('keydown', (e) => {
@@ -4017,13 +4719,39 @@
         sfx.toggleMute();
         updateMuteUI();
       }
-      if (e.code === 'Space' && state.screen === 'playing') {
+      if (e.code === 'Escape' && state.screen === 'playing' && state.mode === 'versus') {
+        pauseGame();
+        return;
+      }
+      if (state.screen !== 'playing') return;
+
+      if (state.mode === 'versus') {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (state.walkthrough.active) {
+            sfx.playClick();
+            finishStationWalkthrough();
+          } else {
+            fireWeapon(0, 0, 0); // P1 Fire
+          }
+        } else if (e.code === 'KeyF') {
+          fireWeapon(0, 0, 0); // P1 Fire
+        } else if (e.code === 'Enter' || e.code === 'ShiftRight') {
+          e.preventDefault();
+          if (state.walkthrough.active) {
+            sfx.playClick();
+            finishStationWalkthrough();
+          } else {
+            fireWeapon(0, 0, 1); // P2 Fire
+          }
+        }
+      } else if (e.code === 'Space') {
         e.preventDefault();
         if (state.walkthrough.active) {
           sfx.playClick();
           finishStationWalkthrough();
         } else if (document.pointerLockElement === canvas || state.isTouchDevice) {
-          fireWeapon(0, 0);
+          fireWeapon(0, 0, 0);
         }
       }
     });
@@ -4034,13 +4762,12 @@
 
     window.addEventListener('resize', updateResponsiveCamera);
     window.addEventListener('orientationchange', () => {
-      setTimeout(updateResponsiveCamera, 120);
+      setTimeout(updateResponsiveCamera, 140);
     });
 
-    // --- MULTI-TOUCH CONTROLS (VIRTUAL JOYSTICK + DRAG-TO-AIM + DIRECT TAP-TO-SHOOT) ---
+    // --- MULTI-TOUCH CONTROLS (SOLO + ONE-HANDED PORTRAIT + SIMULTANEOUS 2P SPLIT-SCREEN) ---
     let joyTouchId = null;
-    let aimTouchId = null;
-    let aimStartX = 0, aimStartY = 0, aimLastX = 0, aimLastY = 0, aimStartTime = 0, aimTotalDist = 0;
+    const aimTouches = [null, null]; // [P1 touch tracker, P2 touch tracker]
 
     function resetJoystick() {
       joyTouchId = null;
@@ -4062,13 +4789,13 @@
         dy = (dy / dist) * maxR;
       }
       state.touchMove.x = dx / maxR;
-      state.touchMove.y = -dy / maxR; // Up on pad = move forward
+      state.touchMove.y = -dy / maxR;
       dom.touchKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`;
     }
 
     dom.touchJoystick.addEventListener('touchstart', (e) => {
       enableTouchMode();
-      if (state.screen !== 'playing') return;
+      if (state.screen !== 'playing' || state.mode === 'versus') return;
       e.preventDefault();
       e.stopPropagation();
       if (joyTouchId === null && e.changedTouches.length > 0) {
@@ -4102,7 +4829,7 @@
     dom.touchJoystick.addEventListener('touchend', endJoystickTouch, { passive: false });
     dom.touchJoystick.addEventListener('touchcancel', endJoystickTouch, { passive: false });
 
-    // Dedicated Ergonomic Right-Thumb FIRE Trigger (Zero-delay touchstart)
+    // Solo Fire Trigger
     dom.touchFireBtn.addEventListener('touchstart', (e) => {
       enableTouchMode();
       e.preventDefault();
@@ -4114,107 +4841,143 @@
           sfx.playClick();
           finishStationWalkthrough();
         } else {
-          fireWeapon(0, 0);
+          fireWeapon(0, 0, 0);
         }
       }
     }, { passive: false });
-
     const releaseFireBtn = () => dom.touchFireBtn.classList.remove('pressed');
     dom.touchFireBtn.addEventListener('touchend', releaseFireBtn, { passive: true });
     dom.touchFireBtn.addEventListener('touchcancel', releaseFireBtn, { passive: true });
 
-    // 3D Viewport Touch: Drag anywhere to Aim, or Quick-Tap directly on a Target to Shoot!
+    // 2P Split-Screen Dedicated Fire Triggers (P1 Left, P2 Right)
+    [dom.vsFireP1, dom.vsFireP2].forEach((btn, idx) => {
+      btn.addEventListener('touchstart', (e) => {
+        enableTouchMode();
+        e.preventDefault();
+        e.stopPropagation();
+        if (state.screen === 'playing') {
+          if (state.walkthrough.active) {
+            sfx.playClick();
+            finishStationWalkthrough();
+          } else {
+            fireWeapon(0, 0, idx);
+          }
+        }
+      }, { passive: false });
+    });
+
+    // Multi-Touch Canvas Handler: Supports Solo Drag/Tap AND Simultaneous P1 (Left) + P2 (Right) Touch!
     canvas.addEventListener('touchstart', (e) => {
       enableTouchMode();
       if (state.screen !== 'playing') return;
       e.preventDefault();
+
       if (dom.graphHud.classList.contains('graph-zoomed')) {
         dom.graphHud.classList.remove('graph-zoomed');
         dom.btnGraphZoom.textContent = 'ZOOM';
         return;
       }
-      if (aimTouchId === null && e.changedTouches.length > 0) {
-        const t = e.changedTouches[0];
-        aimTouchId = t.identifier;
-        aimStartX = aimLastX = t.clientX;
-        aimStartY = aimLastY = t.clientY;
-        aimStartTime = performance.now();
-        aimTotalDist = 0;
+
+      const rect = canvas.getBoundingClientRect();
+      for (const t of e.changedTouches) {
+        const playerIdx = state.mode === 'versus'
+          ? ((t.clientX - rect.left) < rect.width / 2 ? 0 : 1)
+          : 0;
+        if (aimTouches[playerIdx] === null) {
+          aimTouches[playerIdx] = {
+            id: t.identifier,
+            lastX: t.clientX,
+            lastY: t.clientY,
+            startTime: performance.now(),
+            totalDist: 0
+          };
+        }
       }
     }, { passive: false });
 
     canvas.addEventListener('touchmove', (e) => {
-      if (state.screen !== 'playing' || aimTouchId === null) return;
+      if (state.screen !== 'playing') return;
       e.preventDefault();
       for (const t of e.changedTouches) {
-        if (t.identifier === aimTouchId) {
-          const dx = t.clientX - aimLastX;
-          const dy = t.clientY - aimLastY;
-          aimLastX = t.clientX;
-          aimLastY = t.clientY;
-          aimTotalDist += Math.hypot(dx, dy);
+        for (let pIdx = 0; pIdx < 2; pIdx++) {
+          const tr = aimTouches[pIdx];
+          if (tr && tr.id === t.identifier) {
+            const dx = t.clientX - tr.lastX;
+            const dy = t.clientY - tr.lastY;
+            tr.lastX = t.clientX;
+            tr.lastY = t.clientY;
+            tr.totalDist += Math.hypot(dx, dy);
 
-          if (!state.walkthrough.active) {
-            const touchSens = 0.0044 * state.sensitivity;
-            state.yaw -= dx * touchSens;
-            state.pitch -= dy * touchSens;
-            state.yaw = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, state.yaw));
-            state.pitch = Math.max(-Math.PI * 0.36, Math.min(Math.PI * 0.36, state.pitch));
-            if (aimTotalDist > 18 && dom.touchAimHint) {
-              dom.touchAimHint.classList.add('hidden');
+            if (!state.walkthrough.active) {
+              const touchSens = 0.0044 * state.sensitivity;
+              const pl = state.players[pIdx];
+              pl.yaw = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, pl.yaw - dx * touchSens));
+              pl.pitch = Math.max(-Math.PI * 0.36, Math.min(Math.PI * 0.36, pl.pitch - dy * touchSens));
+              if (tr.totalDist > 18 && dom.touchAimHint) {
+                dom.touchAimHint.classList.add('hidden');
+              }
             }
           }
-          break;
         }
       }
     }, { passive: false });
 
-    const endAimTouch = (e) => {
-      if (aimTouchId === null) return;
+    const endAimTouches = (e) => {
+      const rect = canvas.getBoundingClientRect();
       for (const t of e.changedTouches) {
-        if (t.identifier === aimTouchId) {
-          const elapsedMs = performance.now() - aimStartTime;
-          aimTouchId = null;
+        for (let pIdx = 0; pIdx < 2; pIdx++) {
+          const tr = aimTouches[pIdx];
+          if (tr && tr.id === t.identifier) {
+            const elapsedMs = performance.now() - tr.startTime;
+            aimTouches[pIdx] = null;
 
-          // Quick tap (< 240ms and < 14px drag) shoots directly where tapped!
-          if (state.screen === 'playing' && elapsedMs < 240 && aimTotalDist < 14) {
-            if (dom.touchAimHint) dom.touchAimHint.classList.add('hidden');
-            if (state.walkthrough.active) {
-              sfx.playClick();
-              finishStationWalkthrough();
-            } else {
-              const rect = canvas.getBoundingClientRect();
-              const ndcX = ((t.clientX - rect.left) / rect.width) * 2 - 1;
-              const ndcY = -((t.clientY - rect.top) / rect.height) * 2 + 1;
-              fireWeapon(ndcX, ndcY, true);
+            // Quick tap (< 250ms & < 16px drag) shoots directly at the tapped target!
+            if (state.screen === 'playing' && elapsedMs < 250 && tr.totalDist < 16) {
+              if (dom.touchAimHint) dom.touchAimHint.classList.add('hidden');
+              if (state.walkthrough.active) {
+                sfx.playClick();
+                finishStationWalkthrough();
+              } else if (state.mode === 'versus') {
+                const halfW = rect.width / 2;
+                const localX = pIdx === 0 ? (t.clientX - rect.left) : (t.clientX - rect.left - halfW);
+                const ndcX = (localX / halfW) * 2 - 1;
+                const ndcY = -((t.clientY - rect.top) / rect.height) * 2 + 1;
+                fireWeapon(ndcX, ndcY, pIdx);
+              } else {
+                const ndcX = ((t.clientX - rect.left) / rect.width) * 2 - 1;
+                const ndcY = -((t.clientY - rect.top) / rect.height) * 2 + 1;
+                fireWeapon(ndcX, ndcY, 0);
+              }
             }
           }
-          break;
         }
       }
     };
-    canvas.addEventListener('touchend', endAimTouch, { passive: false });
-    canvas.addEventListener('touchcancel', () => { aimTouchId = null; }, { passive: true });
+    canvas.addEventListener('touchend', endAimTouches, { passive: false });
+    canvas.addEventListener('touchcancel', () => { aimTouches[0] = null; aimTouches[1] = null; }, { passive: true });
 
-    // Detect touch dynamically on hybrid devices (e.g., iPad with keyboard or Windows touchscreen)
     window.addEventListener('touchstart', enableTouchMode, { once: true, passive: true });
 
     /* =========================================================================
        11. UI EVENT WIRING
        ========================================================================= */
-    const modeArcadeBtn = document.getElementById('mode-arcade');
-    const modeStudyBtn = document.getElementById('mode-study');
-    modeArcadeBtn.addEventListener('click', () => {
-      sfx.playClick();
-      state.mode = 'arcade';
-      modeArcadeBtn.classList.add('selected');
-      modeStudyBtn.classList.remove('selected');
-    });
-    modeStudyBtn.addEventListener('click', () => {
-      sfx.playClick();
-      state.mode = 'study';
-      modeStudyBtn.classList.add('selected');
-      modeArcadeBtn.classList.remove('selected');
+    const modeBtns = {
+      arcade: document.getElementById('mode-arcade'),
+      study: document.getElementById('mode-study'),
+      versus: document.getElementById('mode-versus')
+    };
+    Object.entries(modeBtns).forEach(([key, btn]) => {
+      btn.addEventListener('click', () => {
+        sfx.playClick();
+        state.mode = key;
+        Object.values(modeBtns).forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        if (dom.controlsSummaryText) {
+          dom.controlsSummaryText.innerHTML = key === 'versus'
+            ? '<kbd>P1</kbd> WASD + Space/F (or Tap Left) &nbsp;·&nbsp; <kbd>P2</kbd> Arrows + Enter (or Tap Right)'
+            : '<kbd>WASD</kbd> Move &nbsp; <kbd>Mouse</kbd> Aim &nbsp; <kbd>Left Click</kbd> Fire &nbsp; <kbd>Space</kbd> Skip Walk &nbsp; <kbd>ESC</kbd> Pause';
+        }
+      });
     });
 
     const filterBtns = {
@@ -4232,6 +4995,12 @@
     });
 
     document.getElementById('btn-start-game').addEventListener('click', startGame);
+    document.getElementById('btn-rotate-continue').addEventListener('click', launchSessionNow);
+    document.getElementById('btn-rotate-back').addEventListener('click', () => {
+      sfx.playClick();
+      dom.rotateOverlay.classList.remove('active');
+      dom.startOverlay.classList.add('active');
+    });
     document.getElementById('btn-resume').addEventListener('click', resumeGame);
     document.getElementById('btn-finish-report').addEventListener('click', () => {
       sfx.playClick();
@@ -4239,27 +5008,32 @@
     });
     document.getElementById('btn-quit-menu').addEventListener('click', () => {
       sfx.playClick();
+      if (state.versusCatchupTimer) clearTimeout(state.versusCatchupTimer);
       state.screen = 'start';
       state.walkthrough.active = false;
       resetJoystick();
+      document.body.classList.remove('versus-mode');
       dom.graphHud.classList.remove('graph-zoomed');
       dom.btnGraphZoom.textContent = 'ZOOM';
       clearTargets(true);
       dom.hud.classList.remove('active');
       dom.pauseOverlay.classList.remove('active');
       dom.crosshair.classList.remove('active');
+      dom.crosshairP2.classList.remove('active');
       dom.walkthroughBanner.classList.remove('visible');
       dom.startOverlay.classList.add('active');
+      updateResponsiveCamera();
     });
     document.getElementById('btn-play-again').addEventListener('click', startGame);
     document.getElementById('btn-end-menu').addEventListener('click', () => {
       sfx.playClick();
       state.screen = 'start';
+      document.body.classList.remove('versus-mode');
       dom.endOverlay.classList.remove('active');
       dom.startOverlay.classList.add('active');
+      updateResponsiveCamera();
     });
 
-    // Dedicated HUD Pause button (essential on smartphones & tablets without ESC key)
     dom.btnHudPause.addEventListener('click', (e) => {
       e.stopPropagation();
       sfx.playClick();
@@ -4268,7 +5042,15 @@
       pauseGame();
     });
 
-    // Tappable Walkthrough Skip Banner
+    // One-Handed Portrait Left/Right Hand Mirror Toggle
+    dom.btnHandToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sfx.playClick();
+      state.leftHanded = !state.leftHanded;
+      document.body.classList.toggle('left-handed', state.leftHanded);
+      dom.btnHandToggle.textContent = state.leftHanded ? 'HAND: L' : 'HAND: R';
+    });
+
     dom.walkthroughBanner.addEventListener('click', (e) => {
       e.stopPropagation();
       if (state.walkthrough.active) {
@@ -4277,7 +5059,6 @@
       }
     });
 
-    // Mobile/Tablet Live Graph Zoom Toggle
     dom.btnGraphZoom.addEventListener('click', (e) => {
       e.stopPropagation();
       sfx.playClick();
@@ -4299,7 +5080,7 @@
     });
 
     /* =========================================================================
-       12. MAIN RENDER, FIRST-PERSON WALKTHROUGH & PHYSICS LOOP
+       12. MAIN RENDER, SPLIT-SCREEN SCISSOR & FIRST-PERSON WALKTHROUGH LOOP
        ========================================================================= */
     const clock = new THREE.Clock();
 
@@ -4308,20 +5089,40 @@
       return t * t * (3 - 2 * t);
     }
 
+    function updateWeaponRigAnim(rig, dt, elapsed, isWalkingNow, inWalkthrough) {
+      rig.recoil = Math.max(0, rig.recoil - dt * 8.5);
+      const bobX = isWalkingNow ? Math.cos(state.walkTime) * 0.014 : Math.cos(elapsed * 1.4) * 0.002;
+      const bobY = isWalkingNow ? Math.abs(Math.sin(state.walkTime)) * 0.016 : Math.sin(elapsed * 2.0) * 0.003;
+      const walkTilt = inWalkthrough ? -0.08 : 0;
+
+      rig.group.position.set(
+        weaponBasePos.x + bobX,
+        weaponBasePos.y - bobY + rig.recoil * 0.018 + (inWalkthrough ? -0.02 : 0),
+        weaponBasePos.z + rig.recoil * 0.075
+      );
+      rig.group.rotation.x = rig.recoil * 0.16 + walkTilt;
+      rig.slideGroup.position.z = rig.recoil * 0.085;
+
+      if (rig.muzzleFlash.material.opacity > 0) {
+        rig.muzzleFlash.material.opacity = Math.max(0, rig.muzzleFlash.material.opacity - dt * 22);
+        rig.muzzleLight.intensity = Math.max(0, rig.muzzleLight.intensity - dt * 50);
+      }
+    }
+
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 
       if (state.screen === 'playing') {
-        // Arcade countdown timer (paused during station walkthrough transitions!)
-        if (state.mode === 'arcade' && !state.transitioning) {
+        if ((state.mode === 'arcade' || state.mode === 'versus') && !state.transitioning) {
           state.timeLeft -= dt;
           if (state.timeLeft <= 0) {
             state.timeLeft = 0;
             updateHudStats();
-            endGame("Time's Up!", 'Your 90-second Arcade qualification run is complete.');
-            renderer.render(scene, camera);
+            endGame("Time's Up!", state.mode === 'versus'
+              ? 'Your 90-second Head-to-Head Economics Match is complete!'
+              : 'Your 90-second Arcade qualification run is complete.');
             return;
           }
           dom.hudTimer.textContent = `${Math.ceil(state.timeLeft)}s`;
@@ -4331,25 +5132,21 @@
         let isWalkingNow = false;
 
         if (state.walkthrough.active) {
-          // AUTOMATED FIRST-PERSON MULTI-BAY WALKTHROUGH SEQUENCE
           const wt = state.walkthrough;
           wt.elapsed += dt;
           const rawP = Math.min(1, wt.elapsed / wt.duration);
 
-          // Open blast doors & swing center shooting bench gate open during first 0.55s
           const currentBay = getCurrentBayObject(state.stationIndex);
           if (!wt.doorSoundPlayed && wt.elapsed > 0.12) {
             wt.doorSoundPlayed = true;
             sfx.playDoorServo();
           }
-          const doorOpen = smoothstep(wt.elapsed / 0.55);
-          setBayDoorOpen(currentBay, doorOpen);
+          setBayDoorOpen(currentBay, smoothstep(wt.elapsed / 0.55));
 
-          // Begin walking smoothly once bench gate clears (0.14 -> 0.96 normalized timeline)
           const walkT = smoothstep((rawP - 0.1) / 0.86);
           camera.position.lerpVectors(wt.startPos, wt.endPos, walkT);
+          camera2.position.copy(camera.position);
 
-          // Realistic walking head-bob + rhythmic concrete footsteps
           const walkActiveFactor = Math.sin(Math.min(1, Math.max(0, (rawP - 0.08) / 0.88)) * Math.PI);
           if (walkActiveFactor > 0.12) {
             isWalkingNow = true;
@@ -4358,6 +5155,7 @@
             const swayX = Math.cos(state.walkTime) * 0.032 * walkActiveFactor;
             camera.position.y = EYE_HEIGHT + bobY;
             camera.position.x += swayX;
+            camera2.position.copy(camera.position);
 
             const stepIdx = Math.floor(state.walkTime / Math.PI);
             if (stepIdx > wt.stepCounter) {
@@ -4366,23 +5164,54 @@
             }
           }
 
-          // Subtle natural look-pan toward the real-world Market Vignette alcove as we pass through the corridor (walkT ~ 0.72)
-          const baseYaw = wt.startYaw * (1 - smoothstep(rawP * 2.2));
           const vignetteBell = Math.exp(-Math.pow((walkT - 0.74) / 0.14, 2));
           const glanceYaw = wt.glanceDir * 0.19 * vignetteBell;
-          const basePitch = wt.startPitch * (1 - smoothstep(rawP * 2.2)) - 0.02 * smoothstep(rawP * 2.2);
+          const easeAngle = smoothstep(rawP * 2.2);
 
-          camera.rotation.y = baseYaw + glanceYaw;
-          camera.rotation.x = basePitch - 0.025 * vignetteBell;
+          camera.rotation.y = wt.startYaw1 * (1 - easeAngle) + glanceYaw;
+          camera.rotation.x = wt.startPitch1 * (1 - easeAngle) - 0.02 * easeAngle - 0.025 * vignetteBell;
+          camera2.rotation.y = wt.startYaw2 * (1 - easeAngle) + glanceYaw;
+          camera2.rotation.x = wt.startPitch2 * (1 - easeAngle) - 0.02 * easeAngle - 0.025 * vignetteBell;
 
           if (rawP >= 1) {
             finishStationWalkthrough();
           }
+        } else if (state.mode === 'versus') {
+          // 2P SPLIT-SCREEN KEYBOARD AIMING (P1: WASD, P2: Arrow Keys)
+          const keyAimSpeed = 1.45 * state.sensitivity * dt;
+          const p1 = state.players[0];
+          const p2 = state.players[1];
+
+          if (state.keys['KeyA']) p1.yaw += keyAimSpeed;
+          if (state.keys['KeyD']) p1.yaw -= keyAimSpeed;
+          if (state.keys['KeyW']) p1.pitch += keyAimSpeed * 0.8;
+          if (state.keys['KeyS']) p1.pitch -= keyAimSpeed * 0.8;
+
+          if (state.keys['ArrowLeft']) p2.yaw += keyAimSpeed;
+          if (state.keys['ArrowRight']) p2.yaw -= keyAimSpeed;
+          if (state.keys['ArrowUp']) p2.pitch += keyAimSpeed * 0.8;
+          if (state.keys['ArrowDown']) p2.pitch -= keyAimSpeed * 0.8;
+
+          [p1, p2].forEach((pl, idx) => {
+            pl.yaw = Math.max(-Math.PI * 0.44, Math.min(Math.PI * 0.44, pl.yaw));
+            pl.pitch = Math.max(-Math.PI * 0.34, Math.min(Math.PI * 0.34, pl.pitch));
+            let sx = 0, sy = 0;
+            if (pl.shakeTime > 0) {
+              pl.shakeTime = Math.max(0, pl.shakeTime - dt);
+              const mag = pl.shakeTime * 0.12;
+              sx = (Math.random() - 0.5) * mag;
+              sy = (Math.random() - 0.5) * mag;
+            }
+            const cam = idx === 1 ? camera2 : camera;
+            cam.rotation.y = pl.yaw + sx;
+            cam.rotation.x = pl.pitch + sy;
+          });
         } else {
-          // NORMAL SHOOTING BOOTH MOVEMENT (WASD + VIRTUAL TOUCH JOYSTICK)
+          // SOLO BOOTH MOVEMENT (WASD + VIRTUAL TOUCH JOYSTICK)
+          const p1 = state.players[0];
           const bayZ = -state.stationIndex * BAY_LENGTH;
-          const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
-          const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+          const forward = new THREE.Vector3(-Math.sin(p1.yaw), 0, -Math.cos(p1.yaw));
+          const right = new THREE.Vector3(Math.cos(p1.yaw), 0, -Math.sin(p1.yaw));
           const move = new THREE.Vector3();
           if (state.keys['KeyW'] || state.keys['ArrowUp']) move.add(forward);
           if (state.keys['KeyS'] || state.keys['ArrowDown']) move.sub(forward);
@@ -4396,7 +5225,6 @@
             const speedScale = Math.min(1, move.length());
             move.normalize().multiplyScalar(5.4 * speedScale * dt);
             camera.position.add(move);
-            // Keep shooter realistically behind the wooden/steel booth bench inside current station
             camera.position.x = Math.max(-6.2, Math.min(6.2, camera.position.x));
             camera.position.z = Math.max(bayZ + 1.25, Math.min(bayZ + 3.25, camera.position.z));
 
@@ -4411,61 +5239,43 @@
             camera.position.y += (EYE_HEIGHT - camera.position.y) * Math.min(1, dt * 10);
           }
 
-          // Camera aim + subtle flinch on range fault
           let shakeX = 0, shakeY = 0;
-          if (state.shakeTime > 0) {
-            state.shakeTime = Math.max(0, state.shakeTime - dt);
-            const mag = state.shakeTime * 0.12;
+          if (p1.shakeTime > 0) {
+            p1.shakeTime = Math.max(0, p1.shakeTime - dt);
+            const mag = p1.shakeTime * 0.12;
             shakeX = (Math.random() - 0.5) * mag;
             shakeY = (Math.random() - 0.5) * mag;
           }
-          camera.rotation.y = state.yaw + shakeX;
-          camera.rotation.x = state.pitch + shakeY;
+          camera.rotation.y = p1.yaw + shakeX;
+          camera.rotation.x = p1.pitch + shakeY;
         }
 
-        // Tactical Weapon View-Model Walk Sway + Slide Blowback Recoil
-        state.weaponRecoil = Math.max(0, state.weaponRecoil - dt * 8.5);
-        const bobX = isWalkingNow ? Math.cos(state.walkTime) * 0.014 : Math.cos(elapsed * 1.4) * 0.002;
-        const bobY = isWalkingNow ? Math.abs(Math.sin(state.walkTime)) * 0.016 : Math.sin(elapsed * 2.0) * 0.003;
-        const walkTilt = state.walkthrough.active ? -0.08 : 0; // Slightly lowered tactical ready carry while advancing!
-
-        weaponGroup.position.set(
-          weaponBasePos.x + bobX,
-          weaponBasePos.y - bobY + state.weaponRecoil * 0.018 + (state.walkthrough.active ? -0.02 : 0),
-          weaponBasePos.z + state.weaponRecoil * 0.075
-        );
-        weaponGroup.rotation.x = state.weaponRecoil * 0.16 + walkTilt;
-        // Reciprocating bolt/slide blowback
-        slideGroup.position.z = state.weaponRecoil * 0.085;
-
-        if (muzzleFlash.material.opacity > 0) {
-          muzzleFlash.material.opacity = Math.max(0, muzzleFlash.material.opacity - dt * 22);
-          muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 50);
+        updateWeaponRigAnim(weaponRig1, dt, elapsed, isWalkingNow, state.walkthrough.active);
+        if (state.mode === 'versus') {
+          updateWeaponRigAnim(weaponRig2, dt, elapsed, isWalkingNow, state.walkthrough.active);
         }
 
         sdGraph.update(dt);
+        if (state.mode === 'versus') sdGraph2.update(dt);
       } else {
-        // Gentle tactical range preview camera on Start / End overlays
         const bayZ = -state.stationIndex * BAY_LENGTH;
         camera.position.set(Math.sin(elapsed * 0.22) * 2.4, 2.05, bayZ + 2.4);
         camera.lookAt(0, 1.65, bayZ - 12);
       }
 
-      // Animate Active Overhead Rail Target Stands
-      const railSpeed = state.mode === 'arcade' ? 1.1 : 0.0;
-      const railAmp = state.mode === 'arcade' ? 0.36 : 0.0;
+      // Animate Active Target Stands
+      const railSpeed = (state.mode === 'arcade' && !state.isPortrait) ? 1.1 : 0.0;
+      const railAmp = (state.mode === 'arcade' && !state.isPortrait) ? 0.36 : 0.0;
       activeTargets.forEach((t) => {
         const glideX = Math.sin(elapsed * railSpeed + t.phaseOffset) * railAmp;
         t.group.position.set(t.basePos.x + glideX, t.basePos.y, t.basePos.z);
 
-        // Snap-down deployment from overhead carrier clamp
         if (t.deployProgress < 1) {
           t.deployProgress = Math.min(1, t.deployProgress + dt * 5.2);
         }
         const deployEase = 1 - Math.pow(1 - t.deployProgress, 3);
         let hingeAngle = -1.25 * (1 - deployEase);
 
-        // Physical target kickback swing on wrong hit
         if (t.recoilTimer > 0) {
           t.recoilTimer = Math.max(0, t.recoilTimer - dt);
           hingeAngle -= Math.sin((t.recoilTimer / 0.36) * Math.PI * 2) * (t.recoilTimer / 0.36) * 0.55;
@@ -4480,7 +5290,7 @@
         }
       });
 
-      // Animate Retiring Targets (Physical Flip-Up onto Overhead Rail Carrier before Despawn)
+      // Animate Retiring Targets
       for (let i = retiringTargets.length - 1; i >= 0; i--) {
         const rt = retiringTargets[i];
         rt.retireProgress += dt * (rt.flippedCorrect ? 4.8 : 3.4);
@@ -4493,7 +5303,7 @@
         }
       }
 
-      // Update Ballistic Tracers
+      // Update Tracers, Gunsmoke, Brass Casings & Impact Confetti
       for (let i = activeTracers.length - 1; i >= 0; i--) {
         const tr = activeTracers[i];
         tr.life -= dt;
@@ -4507,7 +5317,6 @@
         }
       }
 
-      // Update Gunsmoke Puffs
       for (let i = activeSmoke.length - 1; i >= 0; i--) {
         const sm = activeSmoke[i];
         sm.life -= dt;
@@ -4524,7 +5333,6 @@
         }
       }
 
-      // Update Spinning Brass Casings
       for (let i = activeCasings.length - 1; i >= 0; i--) {
         const cs = activeCasings[i];
         cs.life -= dt;
@@ -4541,7 +5349,6 @@
         }
       }
 
-      // Update Paper Confetti & Metallic Spark Particles
       for (let i = activeParticles.length - 1; i >= 0; i--) {
         const p = activeParticles[i];
         p.life -= dt;
@@ -4558,7 +5365,29 @@
         }
       }
 
-      renderer.render(scene, camera);
+      // Render: Fullscreen Solo OR Dual-Camera Split-Screen Scissor!
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      if (state.mode === 'versus' && state.screen === 'playing') {
+        const halfW = Math.floor(W / 2);
+        renderer.setScissorTest(true);
+
+        // Left Viewport: Player 1
+        renderer.setViewport(0, 0, halfW, H);
+        renderer.setScissor(0, 0, halfW, H);
+        renderer.render(scene, camera);
+
+        // Right Viewport: Player 2
+        renderer.setViewport(halfW, 0, W - halfW, H);
+        renderer.setScissor(halfW, 0, W - halfW, H);
+        renderer.render(scene, camera2);
+
+        renderer.setScissorTest(false);
+      } else {
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, W, H);
+        renderer.render(scene, camera);
+      }
     }
 
     animate();
