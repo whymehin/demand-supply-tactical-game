@@ -1292,13 +1292,13 @@
       display: none;
     }
 
-    /* Dual Bottom-Corner Live S&D Graphs (Clear to BOTH players, zero target obstruction!) */
+    /* Dual Right-Aligned Live S&D Graphs (Right side of each player's window, leaving Left side clear for the gun!) */
     body.versus-mode #graph-hud {
       position: fixed;
-      left: max(12px, env(safe-area-inset-left, 12px));
+      right: calc(50% + 12px);
+      left: auto;
       bottom: max(12px, env(safe-area-inset-bottom, 12px));
       top: auto;
-      right: auto;
       width: 242px;
       padding: 8px 10px 10px;
       border-color: rgba(56, 189, 248, 0.65);
@@ -1361,7 +1361,7 @@
     body.versus-mode #vs-toast-p1.good, body.versus-mode #vs-toast-p2.good { border-color: #10b981; color: #6ee7b7; }
     body.versus-mode #vs-toast-p1.bad, body.versus-mode #vs-toast-p2.bad { border-color: #ef4444; color: #fca5a5; }
 
-    /* Dual Touch Fire Triggers for 2P Split-Screen on Tablets & Landscape Phones */
+    /* Dual Touch Fire Triggers (Bottom-left of each half, opposite the right-side graphs) */
     body.versus-mode.touch-active #hud.active ~ #vs-touch-controls {
       display: block;
       position: fixed;
@@ -1384,12 +1384,12 @@
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
     }
     #vs-fire-p1 {
-      left: calc(50% - 90px);
+      left: max(16px, env(safe-area-inset-left, 16px));
       background: radial-gradient(circle at 35% 30%, #38bdf8, #0284c7);
       color: #031525;
     }
     #vs-fire-p2 {
-      left: calc(50% + 18px);
+      left: calc(50% + 16px);
       background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706);
       color: #161209;
     }
@@ -1401,7 +1401,8 @@
         gap: 8px;
       }
       body.versus-mode .hud-stats, body.versus-mode #vs-p2-hud { width: 158px; }
-      body.versus-mode #graph-hud, body.versus-mode #graph-hud-p2 { width: 162px; padding: 5px 6px 6px; }
+      body.versus-mode #graph-hud { right: calc(50% + 8px); width: 162px; padding: 5px 6px 6px; }
+      body.versus-mode #graph-hud-p2 { right: 8px; width: 162px; padding: 5px 6px 6px; }
       body.versus-mode #graph-hud #sd-graph-canvas,
       body.versus-mode #sd-graph-canvas-p2 { width: 146px; height: 124px; }
       body.versus-mode .graph-title { display: none; }
@@ -1409,7 +1410,7 @@
       body.versus-mode #scenario-headline { font-size: 13px; }
       body.versus-mode #vs-toast-p1, body.versus-mode #vs-toast-p2 { top: 96px; font-size: 11px; padding: 5px 8px; }
       .vs-fire-btn { width: 60px; height: 60px; font-size: 11px; }
-      #vs-fire-p1 { left: calc(50% - 72px); }
+      #vs-fire-p1 { left: max(12px, env(safe-area-inset-left, 12px)); }
       #vs-fire-p2 { left: calc(50% + 12px); }
     }
 
@@ -5105,12 +5106,17 @@
       const bobY = isWalkingNow ? Math.abs(Math.sin(state.walkTime)) * 0.016 : Math.sin(elapsed * 2.0) * 0.003;
       const walkTilt = inWalkthrough ? -0.08 : 0;
 
+      // In 2P Split-Screen (and left-handed portrait), align weapon cleanly to the LEFT side opposite the right-side Live Graph!
+      const alignLeft = (state.mode === 'versus') || (state.isPortrait && state.leftHanded);
+      const baseX = alignLeft ? -weaponBasePos.x : weaponBasePos.x;
+
       rig.group.position.set(
-        weaponBasePos.x + bobX,
+        baseX + bobX,
         weaponBasePos.y - bobY + rig.recoil * 0.018 + (inWalkthrough ? -0.02 : 0),
         weaponBasePos.z + rig.recoil * 0.075
       );
       rig.group.rotation.x = rig.recoil * 0.16 + walkTilt;
+      rig.group.rotation.y = alignLeft ? -0.04 : 0.0;
       rig.slideGroup.position.z = rig.recoil * 0.085;
 
       if (rig.muzzleFlash.material.opacity > 0) {
